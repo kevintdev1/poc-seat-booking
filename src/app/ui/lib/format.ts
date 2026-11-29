@@ -1,0 +1,28 @@
+// Formatos visibles en español; los valores llegan del servidor como texto local o centavos.
+const currency = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
+
+export function formatPrice(cents: number): string {
+  return currency.format(cents / 100);
+}
+
+// "2026-11-29" o "2026-11-29 19:30" → Date local sin depender de la zona del navegador.
+function parseLocal(value: string): Date {
+  return new Date(`${value.slice(0, 10)}T${value.slice(11, 16) || "00:00"}`);
+}
+
+export function formatLongDate(value: string): string {
+  return new Intl.DateTimeFormat("es-EC", { weekday: "long", day: "numeric", month: "long" }).format(parseLocal(value));
+}
+
+export function formatWeekday(value: string): string {
+  return new Intl.DateTimeFormat("es-EC", { weekday: "short" }).format(parseLocal(value));
+}
+
+export function formatTime(value: string): string {
+  return value.slice(11, 16);
+}
+
+// Ids de ruta: solo enteros positivos; cualquier otra cosa se trata como inexistente.
+export function parseId(value: string): number | undefined {
+  return /^[1-9]\d{0,8}$/.test(value) ? Number(value) : undefined;
+}

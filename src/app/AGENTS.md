@@ -8,6 +8,12 @@ Aplica la [guía raíz](../../AGENTS.md). `app` conecta rutas con áreas separad
 | Route Handlers y contratos HTTP | [api/AGENTS.md](api/AGENTS.md) |
 | Acceso a SQLite | [../server/AGENTS.md](../server/AGENTS.md) |
 
-`page.tsx` conserva `/` y reexporta [ui/home.tsx](ui/home.tsx). `layout.tsx` reexporta documento y metadata desde [ui/document.tsx](ui/document.tsx). Son entradas requeridas por Next.js, no implementaciones de UI duplicadas.
+Cada `page.tsx` solo reexporta su pantalla desde `ui/`, y `layout.tsx` reexporta documento y metadata desde [ui/document.tsx](ui/document.tsx). Son entradas requeridas por Next.js, no implementaciones de UI duplicadas.
 
-No añadas archivos especiales de ruta dentro de `ui` sin autorizar nuevas URLs. Conserva `/api/health`, Node runtime y respuestas sanitizadas. La autorización actual permite tema oscuro e inicio mínimo de CinemaSeat; no permite flujos de reservas, autenticación ni nuevas URLs.
+| URL | Pantalla | Requisitos |
+| --- | --- | --- |
+| `/` | [ui/home.tsx](ui/home.tsx) | Bienvenida |
+| `/cartelera` | [ui/cartelera.tsx](ui/cartelera.tsx) | RF-001, RF-003 |
+| `/peliculas/[id]` | [ui/pelicula.tsx](ui/pelicula.tsx) | RF-002, RF-004 |
+
+No añadas archivos especiales de ruta dentro de `ui`. Conserva `/api/health`, Node runtime y respuestas sanitizadas. No hay autenticación; cualquier URL nueva debe corresponder a un requisito y registrarse en esta tabla.

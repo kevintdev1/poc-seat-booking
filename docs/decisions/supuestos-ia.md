@@ -29,3 +29,11 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RF-009, RF-010: asientos ocupados | Cada función nueva nace con cerca del 10 % de asientos ocupados por una reserva de demostración pagada en caja, para que el mapa no esté vacío | `src/server/schema.ts` |
 | Horas | Se usa la hora local del servidor, sin zona horaria explícita | `src/server/dates.ts` |
 | Evolución del esquema | `PRAGMA user_version` (versión 1), sin sistema de migraciones | `src/server/schema.ts` |
+
+## Supuestos de la IA: cartelera
+
+| Requisito ambiguo | Supuesto | Dónde |
+| --- | --- | --- |
+| RF-001: "mostrar las películas" | Se muestran todas a la vez, ordenadas por título, sin paginación | `src/app/ui/cartelera.tsx` |
+| RF-002: "información relevante" | Título, sinopsis, género, duración, clasificación e idioma. Sin reparto, tráiler ni carteles reales: el cartel es un dibujo generado | `src/app/ui/pelicula.tsx`, `src/app/ui/components/poster.tsx` |
+| RF-003: "buscar y filtrar" (opcional) | Búsqueda por título con `LIKE` de SQLite y filtro por un solo género. `LIKE` solo ignora mayúsculas en letras ASCII: **buscar "orbita" no encuentra "Órbita cero"**. La prueba `tests/cartelera.test.mjs` deja constancia | `src/server/catalog.ts` |

@@ -27,7 +27,7 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 ## REGLAS CRÍTICAS — NO NEGOCIABLES
 
 ### Alcance y React
-- La autorización actual cubre el tema CinemaSeat y una bienvenida mínima. Conserva ese alcance: no añadas cartelera, reservas, autenticación, datos ficticios ni enlaces a pantallas inexistentes.
+- La autorización cubre el recorrido de compra simulada de los RF, leído literalmente; los supuestos están en [docs/decisions](../../../docs/decisions/supuestos-ia.md). No añadas autenticación ni enlaces a pantallas inexistentes.
 - Usa Server Components por defecto; añade `"use client"` solo para interacción o APIs del navegador.
 - React Compiler no está configurado. No copies la prohibición de memoización de Prowler ni la presentes como regla lint local.
 - Prefiere imports nombrados en código propio; conserva las convenciones generadas de shadcn sin refactorizarlas por estilo.
@@ -41,7 +41,9 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 
 | Código | Ubicación actual |
 | --- | --- |
-| Inicio mínimo, sin nueva ruta | [home.tsx](home.tsx) |
+| Pantallas del recorrido (una por URL) | [home.tsx](home.tsx), [cartelera.tsx](cartelera.tsx), [pelicula.tsx](pelicula.tsx) |
+| Componentes propios de CinemaSeat | [components/](components/AGENTS.md): `site-shell.tsx`, `poster.tsx` |
+| Formatos de precio, fecha e ids | [lib/format.ts](lib/format.ts) |
 | Documento HTML y metadata existentes | [document.tsx](document.tsx) |
 | Estilos globales | [globals.css](globals.css) |
 | Primitivas compartidas | [components/ui/](components/ui/) y su [ámbito](components/AGENTS.md) |
@@ -54,7 +56,8 @@ Esta carpeta literal `ui` no es una ruta pública: no añadas `page.tsx` ni `rou
 
 ## SERVIDOR Y CLIENTE
 
-- Mantén SQLite, rutas de archivo y configuración privada fuera de la UI; los endpoints delegan en `src/server`.
+- Mantén SQLite, rutas de archivo y configuración privada fuera de la UI. Los Server Components leen datos con las funciones de `src/server`; los Client Components usan `src/app/api`.
+- Las pantallas con datos llaman a `await connection()` para no abrir la base durante el build.
 - Pasa props serializables a fronteras cliente; nunca funciones del servidor como callbacks cliente ordinarios.
 - Valida futuras mutaciones en su entrada servidor; la validación cliente no concede permisos.
 - No presupongas autenticación, Zod, Zustand ni Server Actions de negocio: no están implementados.
