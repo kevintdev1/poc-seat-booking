@@ -90,6 +90,8 @@ La aplicación es ejecutable con el recorrido completo de compra simulada y dato
 | `npm run build` | Build de producción |
 | `npm test` | `node --test tests/*.test.mjs`: 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago), después del build |
 | `npm run ep01` / `ep02` / `ep03` | Reproducir los escenarios EP-01, EP-02 y EP-03 de la [guía de demostración](docs/scenarios/README.md); `ep01` y `ep02` usan el servidor en marcha, `ep03` requiere build |
+| `npm run base -- resumen` | Consultar la base SQLite en solo lectura: `resumen`, `duplicados`, `bloqueos` o `reservas` |
+| Guía HTML | [docs/presentacion/guia-cinemaseat.html](docs/presentacion/guia-cinemaseat.html): ramas, datos, escenarios, hallazgos y pruebas, con capturas |
 | `bash skills/setup.sh --help` | Consultar la ayuda de los adaptadores; sin argumentos también muestra ayuda, sin crear enlaces |
 | `bash skills/setup_test.sh` | Probar el script de adaptadores, no la aplicación; requiere Bash y el ejecutable `python` |
 

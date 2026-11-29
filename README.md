@@ -108,7 +108,7 @@ Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/c
 
 ## Escenarios didácticos
 
-La [guía de demostración](docs/scenarios/README.md) reúne los 18 hallazgos, cómo reproducir cada uno y un guion para presentarlos.
+La [guía de demostración](docs/scenarios/README.md) reúne los 18 hallazgos, cómo reproducir cada uno y un guion para presentarlos. Para presentar, abre la [guía HTML con capturas](docs/presentacion/guia-cinemaseat.html) en el navegador.
 
 | Escenario del propósito | Estado en la aplicación |
 | --- | --- |

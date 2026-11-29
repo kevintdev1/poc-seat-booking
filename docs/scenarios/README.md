@@ -2,6 +2,8 @@
 
 **CinemaSeat se construyó leyendo literalmente los requisitos y rellenando cada hueco con un supuesto.** El resultado funciona en el recorrido feliz, pero vende el mismo asiento dos veces, bloquea asientos de quien se va, ofrece películas que no se pueden reservar y envía 8,5 MB para mostrar la cartelera. Esta guía reúne cada hallazgo con su requisito de origen, cómo reproducirlo y qué evidencia guardar.
 
+> **Versión para presentar:** [guía HTML con capturas](../presentacion/guia-cinemaseat.html), que incluye ramas, datos, mediciones y estos hallazgos con pasos detallados.
+
 > Nota metodológica del equipo: una especificación incompleta no prueba por sí sola un defecto. Cada hallazgo se sustenta con una medición o una decisión documentada.
 
 ## Preparación (una vez)
