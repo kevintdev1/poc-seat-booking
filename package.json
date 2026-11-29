@@ -9,6 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
+    "ep01": "node scripts/ep01-abandono.mjs",
+    "ep02": "node scripts/ep02-concurrencia.mjs",
     "ep03": "node scripts/ep03-catalogo.mjs"
   },
   "dependencies": {

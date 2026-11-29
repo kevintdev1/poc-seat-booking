@@ -59,7 +59,7 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RF-014: "mantenerse disponibles mientras realiza su reserva" | Cada asiento se bloquea al pulsarlo, con su propio TTL de 10 minutos desde ese momento. Pulsar otro asiento no renueva los anteriores | `src/server/seats.ts` |
 | RF-012: "modificar su selección" | Se quita un asiento volviéndolo a pulsar, o todos con "Quitar selección" | `src/app/ui/seat-map.tsx` |
 | RF-008, RNF-006: "tiempo real" | El mapa se consulta cada 5 segundos mientras la página está abierta, también en pestañas en segundo plano | `src/app/ui/seat-map.tsx` |
-| RNF-007: "integridad de las reservas" | **Escenario acordado:** al bloquear solo se comprueba que el asiento no esté en una reserva confirmada; los bloqueos ajenos no se vuelven a comprobar. Ver [reserva simultánea](../scenarios/reserva-simultanea.md) | `src/server/seats.ts` |
+| RNF-007: "integridad de las reservas" | **Escenario acordado:** al bloquear solo se comprueba que el asiento no esté en una reserva confirmada; los bloqueos ajenos no se vuelven a comprobar. Ver [reserva simultánea](../scenarios/ep-02-seleccion-concurrente.md) | `src/server/seats.ts` |
 
 ## Supuestos de la IA: reserva y pago simulado
 
@@ -73,4 +73,4 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RN-004, RN-006: "confirmada" y "compra válida" | Pago digital aprobado: reserva `confirmada`, asientos ocupados. **Pago en caja: también `confirmada` en el acto y sin vencimiento**, aunque nadie pague nunca en caja | `src/server/reservations.ts` |
 | RF-027: "actualizar el estado según el resultado" | Pago rechazado: queda una reserva `pago_rechazado` que no ocupa asientos. Los bloqueos siguen hasta su TTL para reintentar; cada intento crea una reserva nueva | `src/server/reservations.ts` |
 | RF-021, RNF-004: confirmación y seguridad | Solo la sesión que pagó puede ver `/reservas/[codigo]`; para cualquier otra devuelve 404. No hay cancelación ni reembolso | `src/server/reservations.ts` |
-| RNF-007: "integridad" al pagar | **Escenario acordado:** se comprueba que los asientos sigan libres, se espera el pago simulado y después se escribe, sin transacción. Ver [reserva simultánea](../scenarios/reserva-simultanea.md) | `src/server/reservations.ts` |
+| RNF-007: "integridad" al pagar | **Escenario acordado:** se comprueba que los asientos sigan libres, se espera el pago simulado y después se escribe, sin transacción. Ver [reserva simultánea](../scenarios/ep-02-seleccion-concurrente.md) | `src/server/reservations.ts` |

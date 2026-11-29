@@ -82,7 +82,7 @@ La conexión se abre bajo demanda y se cierra en cada operación, sin abrir arch
 
 ## 10. Decisiones funcionales
 
-El equipo acordó implementar los RF literalmente y documentar cada supuesto de la IA. Las decisiones tomadas y los supuestos están en [docs/decisions/supuestos-ia.md](decisions/supuestos-ia.md); el escenario de reserva simultánea, en [docs/scenarios](scenarios/reserva-simultanea.md). Los temas que se acordaron antes de implementar fueron:
+El equipo acordó implementar los RF literalmente y documentar cada supuesto de la IA. Las decisiones tomadas y los supuestos están en [docs/decisions/supuestos-ia.md](decisions/supuestos-ia.md); el escenario de reserva simultánea, en [docs/scenarios](scenarios/ep-02-seleccion-concurrente.md). Los temas que se acordaron antes de implementar fueron:
 
 | Tema | Acordar antes de implementar |
 | --- | --- |

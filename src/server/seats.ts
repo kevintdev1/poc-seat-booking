@@ -2,6 +2,7 @@ import "server-only";
 
 import type { DatabaseSync } from "node:sqlite";
 
+import { audit, sessionTag } from "./audit";
 import { localDateTime } from "./dates";
 import { withDatabase } from "./db";
 import {
@@ -128,12 +129,18 @@ export function holdSeat(showtimeId: number, seatId: number, sessionId: string):
 
     const seat = seatRows(database, showtime, sessionId).find((row) => row.id === seatId);
     if (!seat) return { ok: false, error: HOLD_ERROR.SEAT_NOT_FOUND };
-    if (seat.occupied) return { ok: false, error: HOLD_ERROR.SEAT_OCCUPIED };
+    const label = { funcion: showtimeId, asiento: `${seat.row}${seat.number}`, sesion: sessionTag(sessionId) };
+    if (seat.occupied) {
+      audit("bloqueo_rechazado", { ...label, motivo: HOLD_ERROR.SEAT_OCCUPIED });
+      return { ok: false, error: HOLD_ERROR.SEAT_OCCUPIED };
+    }
     if (seat.heldByMe) return { ok: true, expiresAt: seat.heldByMe };
 
     const expiresAt = new Date(Date.now() + HOLD_TTL_MINUTES * 60_000).toISOString();
     database.prepare("INSERT INTO seat_holds (showtime_id, seat_id, session_id, expires_at) VALUES (?, ?, ?, ?)")
       .run(showtimeId, seatId, sessionId, expiresAt);
+    // heldByOthers no se usa para decidir: el registro deja ver el doble bloqueo del escenario.
+    audit("bloqueo_creado", { ...label, vence: expiresAt, bloqueado_por_otra_sesion: seat.heldByOthers ? "si" : "no" });
     return { ok: true, expiresAt };
   });
 }
@@ -144,5 +151,6 @@ export function releaseSeats(showtimeId: number, sessionId: string, seatId?: num
     database.prepare(
       "DELETE FROM seat_holds WHERE showtime_id = ? AND session_id = ? AND (? IS NULL OR seat_id = ?)",
     ).run(showtimeId, sessionId, seatId ?? null, seatId ?? null);
+    audit("bloqueo_liberado", { funcion: showtimeId, asiento_id: seatId ?? "todos", sesion: sessionTag(sessionId) });
   });
 }

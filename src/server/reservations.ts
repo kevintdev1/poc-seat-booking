@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { audit, sessionTag } from "./audit";
 import { localDateTime } from "./dates";
 import { withDatabase } from "./db";
 import {
@@ -124,8 +125,17 @@ export async function checkout(
     if (showtime.startsAt <= localDateTime(new Date())) return { ok: false, error: CHECKOUT_ERROR.SHOWTIME_UNAVAILABLE };
 
     const rows = heldSeats(database, showtimeId, sessionId);
-    if (rows.length === 0) return { ok: false, error: CHECKOUT_ERROR.EMPTY_SELECTION };
-    if (rows.some((seat) => seat.occupied)) return { ok: false, error: CHECKOUT_ERROR.SEATS_UNAVAILABLE };
+    const seats = rows.map((seat) => `${seat.row}${seat.number}`).join(",") || "ninguno";
+    const label = { funcion: showtimeId, asientos: seats, sesion: sessionTag(sessionId) };
+    if (rows.length === 0) {
+      audit("pago_rechazado_en_comprobacion", { ...label, motivo: CHECKOUT_ERROR.EMPTY_SELECTION });
+      return { ok: false, error: CHECKOUT_ERROR.EMPTY_SELECTION };
+    }
+    if (rows.some((seat) => seat.occupied)) {
+      audit("pago_rechazado_en_comprobacion", { ...label, motivo: CHECKOUT_ERROR.SEATS_UNAVAILABLE });
+      return { ok: false, error: CHECKOUT_ERROR.SEATS_UNAVAILABLE };
+    }
+    audit("pago_comprobado", { ...label, metodo: paymentMethod });
     return priced(rows);
   });
   if (!Array.isArray(checked)) return checked;
@@ -148,6 +158,7 @@ export async function checkout(
       database.prepare("DELETE FROM seat_holds WHERE showtime_id = ? AND session_id = ?").run(showtimeId, sessionId);
     }
   });
+  audit("reserva_escrita", { funcion: showtimeId, codigo: code, estado: status, sesion: sessionTag(sessionId) });
   return { ok: true, code, status };
 }
 

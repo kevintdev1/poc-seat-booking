@@ -108,10 +108,12 @@ Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/c
 
 ## Escenarios didácticos
 
+La [guía de demostración](docs/scenarios/README.md) reúne los 17 hallazgos, cómo reproducir cada uno y un guion para presentarlos.
+
 | Escenario del propósito | Estado en la aplicación |
 | --- | --- |
-| Reserva simultánea del mismo asiento | **Reproducible**, acordado con el equipo: [reserva-simultanea.md](docs/scenarios/reserva-simultanea.md) |
-| Asientos bloqueados tras abandonar | Parcial: el bloqueo dura 10 minutos y se libera solo; una reserva "pago en caja" ocupa los asientos sin vencimiento. Ver [supuestos](docs/decisions/supuestos-ia.md) |
-| Gestión inadecuada de reservas temporales | Parcial: cada asiento tiene su propio TTL y seleccionar otro no renueva los anteriores |
+| Reserva simultánea del mismo asiento | **Reproducible**, acordado con el equipo: [EP-02](docs/scenarios/ep-02-seleccion-concurrente.md), `npm run ep02` |
+| Asientos bloqueados tras abandonar | **Reproducible**: bloqueo de 10 minutos visto como "ocupado"; "pago en caja" ocupa los asientos sin vencimiento: [EP-01](docs/scenarios/ep-01-abandono.md), `npm run ep01` |
+| Gestión inadecuada de reservas temporales | **Reproducible**: cada asiento vence por su cuenta y se paga solo una parte de lo elegido: [EP-01](docs/scenarios/ep-01-abandono.md), variante "selección escalonada" |
 | Deficiencias de búsqueda y filtrado | Presente: buscar "orbita" no encuentra "Órbita cero" (`LIKE` de SQLite) |
 | Carga excesiva de películas | **Reproducible**: 1.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |

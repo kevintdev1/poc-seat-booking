@@ -61,6 +61,7 @@ Lee la skill completa ANTES de la acción.
 | [reservations.ts](reservations.ts) | Resumen, pago simulado, reserva y confirmación (escenario de reserva simultánea) |
 | [session.ts](session.ts) | Cookie anónima de sesión; solo se escribe desde Route Handlers |
 | [domain.ts](domain.ts) | Constantes de dominio: tipos de asiento, precios, estados y métodos de pago |
+| [audit.ts](audit.ts) | Registro `[cinemaseat]` con hora de bloqueos y pagos: evidencia de EP-01 y EP-02. Solo el prefijo de la sesión |
 | [dates.ts](dates.ts) | Fechas locales del servidor en texto ordenable |
 
 No crees capas de servicios, repositorios o modelos vacíos. La salud la consume [api/health/route.ts](../app/api/health/route.ts).
