@@ -20,6 +20,10 @@ export interface Movie {
   genre: string;
   durationMinutes: number;
   classification: string;
+  /** Metadatos opcionales de la selección real; las películas de la primera POC no los necesitan. */
+  posterUrl?: string;
+  sourceUrl?: string;
+  sourceCheckedAt?: string;
 }
 
 export interface CinemaFunction {
