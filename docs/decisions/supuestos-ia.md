@@ -37,3 +37,13 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RF-001: "mostrar las películas" | Se muestran todas a la vez, ordenadas por título, sin paginación | `src/app/ui/cartelera.tsx` |
 | RF-002: "información relevante" | Título, sinopsis, género, duración, clasificación e idioma. Sin reparto, tráiler ni carteles reales: el cartel es un dibujo generado | `src/app/ui/pelicula.tsx`, `src/app/ui/components/poster.tsx` |
 | RF-003: "buscar y filtrar" (opcional) | Búsqueda por título con `LIKE` de SQLite y filtro por un solo género. `LIKE` solo ignora mayúsculas en letras ASCII: **buscar "orbita" no encuentra "Órbita cero"**. La prueba `tests/cartelera.test.mjs` deja constancia | `src/server/catalog.ts` |
+
+## Supuestos de la IA: funciones y horarios
+
+| Requisito ambiguo | Supuesto | Dónde |
+| --- | --- | --- |
+| RF-005: "horarios disponibles" | Solo se listan funciones que aún no empiezan; las de hoy desaparecen al llegar su hora | `src/server/showtimes.ts` |
+| RF-006: "fecha de preferencia" | Se ofrecen los próximos 7 días. Una fecha inválida o fuera de rango muestra hoy sin avisar | `src/server/showtimes.ts` |
+| RF-007: "información de la sala" | Nombre, filas, asientos por fila, formato, precio y disponibles, en `/funciones/[id]` | `src/app/ui/funcion.tsx` |
+| RF-008: "mantener actualizada la disponibilidad" | El número de disponibles se calcula **al cargar la página**; no se refresca solo. Descuenta asientos de reservas confirmadas y **bloqueos vigentes**: si dos personas bloquean el mismo asiento, se descuenta dos veces | `src/server/showtimes.ts` |
+| RN-001: "funciones disponibles" | Una función está disponible si no ha empezado. Si ya empezó, su página avisa y no admite reservas. Una función sin asientos libres aparece como "Agotada" | `src/app/ui/funcion.tsx`, `src/app/ui/pelicula.tsx` |

@@ -55,6 +55,8 @@ Lee la skill completa ANTES de la acción.
 | [db.ts](db.ts) | Ruta configurada, salud (`checkDatabaseConnection`) y apertura de negocio (`withDatabase`) |
 | [schema.ts](schema.ts) | Esquema, catálogo inicial y funciones de los próximos días |
 | [demo-data.ts](demo-data.ts) | Películas, salas y horarios ficticios de demostración |
+| [catalog.ts](catalog.ts) | Cartelera, búsqueda y ficha de película |
+| [showtimes.ts](showtimes.ts) | Fechas, horarios, disponibilidad y detalle de función |
 | [domain.ts](domain.ts) | Constantes de dominio: tipos de asiento, precios, estados y métodos de pago |
 | [dates.ts](dates.ts) | Fechas locales del servidor en texto ordenable |
 

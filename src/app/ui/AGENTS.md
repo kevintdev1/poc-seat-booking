@@ -41,7 +41,7 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 
 | Código | Ubicación actual |
 | --- | --- |
-| Pantallas del recorrido (una por URL) | [home.tsx](home.tsx), [cartelera.tsx](cartelera.tsx), [pelicula.tsx](pelicula.tsx) |
+| Pantallas del recorrido (una por URL) | [home.tsx](home.tsx), [cartelera.tsx](cartelera.tsx), [pelicula.tsx](pelicula.tsx), [funcion.tsx](funcion.tsx) |
 | Componentes propios de CinemaSeat | [components/](components/AGENTS.md): `site-shell.tsx`, `poster.tsx` |
 | Formatos de precio, fecha e ids | [lib/format.ts](lib/format.ts) |
 | Documento HTML y metadata existentes | [document.tsx](document.tsx) |

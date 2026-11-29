@@ -14,6 +14,7 @@ Cada `page.tsx` solo reexporta su pantalla desde `ui/`, y `layout.tsx` reexporta
 | --- | --- | --- |
 | `/` | [ui/home.tsx](ui/home.tsx) | Bienvenida |
 | `/cartelera` | [ui/cartelera.tsx](ui/cartelera.tsx) | RF-001, RF-003 |
-| `/peliculas/[id]` | [ui/pelicula.tsx](ui/pelicula.tsx) | RF-002, RF-004 |
+| `/peliculas/[id]` | [ui/pelicula.tsx](ui/pelicula.tsx) | RF-002, RF-004 a RF-006, RF-008 |
+| `/funciones/[id]` | [ui/funcion.tsx](ui/funcion.tsx) | RF-007, RN-001 |
 
 No añadas archivos especiales de ruta dentro de `ui`. Conserva `/api/health`, Node runtime y respuestas sanitizadas. No hay autenticación; cualquier URL nueva debe corresponder a un requisito y registrarse en esta tabla.
