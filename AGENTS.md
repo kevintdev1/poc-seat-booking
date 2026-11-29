@@ -68,9 +68,9 @@ No todo fallo es deliberado. Antes de reproducir, documentar o corregir un escen
 | [design/system.md](design/system.md) | Guía visual propuesta: colores, tipografía, componentes y accesibilidad |
 | [design/visual-guide/01-componentes.html](design/visual-guide/01-componentes.html) | Muestra visual interactiva; no aplicación ni reservas reales |
 
-La UI autorizada es un inicio mínimo: bienvenida, documento y tema oscuro CinemaSeat están en `src/app/ui`; `app/page.tsx` y `app/layout.tsx` solo delegan las entradas obligatorias de Next. Se conservan `/` y `/api/health`, sin ruta pública `/ui`. La paleta y tipografía de `design/system.md` ya se aplican al inicio sobre los tokens shadcn. Los ejemplos de componentes de `design/` siguen siendo referencia, no flujos implementados. No amplíes a cartelera, reservas o autenticación sin otra tarea; no copies marcas ni recursos de terceros.
+El recorrido de compra simulada está implementado **leyendo literalmente** los RF y RNF: cartelera, ficha, funciones, mapa de asientos con bloqueo temporal, resumen, pago simulado y confirmación. Las pantallas están en `src/app/ui` y cada `page.tsx` solo las reexporta; las URL están en [src/app/AGENTS.md](src/app/AGENTS.md). No hay ruta pública `/ui` ni autenticación. La paleta y tipografía de `design/system.md` se aplican sobre los tokens shadcn; no copies marcas ni recursos de terceros.
 
-Los futuros escenarios y decisiones se documentarán en `docs/scenarios/` y `docs/decisions/`, pendientes de contenido.
+Las decisiones del equipo y los supuestos de la IA están en [docs/decisions/supuestos-ia.md](docs/decisions/supuestos-ia.md); los escenarios didácticos reproducibles, en [docs/scenarios/](docs/scenarios/). Antes de cambiar un comportamiento, revisa si es un supuesto o un escenario acordado.
 
 La base instalada usa Next.js 16.4.6 App Router, React/React DOM 19.3.0, TypeScript 5.9.3 y Tailwind CSS 4.3.3 mediante `@tailwindcss/turbopack`. shadcn 4.23.1 incorpora 11 primitivas elegidas en 12 archivos (incluido `toggle`, requerido por `toggle-group`), con estilo `radix-nova`; no son pantallas de producto. SQLite usa el módulo integrado `node:sqlite` de Node.js 24, sin ORM. Las versiones y límites están en el [PRD](docs/PRD.md#9-stack-tecnológico-acordado); el despliegue sigue pendiente.
 
@@ -80,7 +80,7 @@ Next.js necesita su propio proceso servidor, sin Express separado. SQLite se usa
 
 ## Desarrollo
 
-La base es ejecutable con un inicio mínimo de CinemaSeat, sin flujo de reservas. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
+La aplicación es ejecutable con el recorrido completo de compra simulada y datos de demostración en SQLite. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
 
 | Comando desde la raíz | Finalidad |
 | --- | --- |
@@ -88,7 +88,7 @@ La base es ejecutable con un inicio mínimo de CinemaSeat, sin flujo de reservas
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run build` | Build de producción |
-| `npm test` | `node --test tests/*.test.mjs`: siete casos: cuatro HTTP y tres de organización/guías/tema, después del build |
+| `npm test` | `node --test tests/*.test.mjs`: 26 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 19 del recorrido (cartelera, funciones, asientos, reserva y pago), después del build |
 | `bash skills/setup.sh --help` | Consultar la ayuda de los adaptadores; sin argumentos también muestra ayuda, sin crear enlaces |
 | `bash skills/setup_test.sh` | Probar el script de adaptadores, no la aplicación; requiere Bash y el ejecutable `python` |
 

@@ -64,7 +64,7 @@ Esta carpeta literal `ui` no es una ruta pública: no añadas `page.tsx` ni `rou
 
 ## PRUEBAS
 
-Usa el [ámbito de pruebas](../../../tests/AGENTS.md). Las pruebas actuales son HTTP y de organización con `node:test`, no pruebas de reservas. Si se autoriza una modificación visual, acuerda y comprueba sus estados y accesibilidad; el tema y la bienvenida actuales deben comprobarse en móvil, escritorio, teclado y texto ampliado.
+Usa el [ámbito de pruebas](../../../tests/AGENTS.md). Las pruebas son HTTP con `node:test`: comprueban el HTML renderizado y la API, no la interacción en navegador. Si se autoriza una modificación visual, acuerda y comprueba sus estados y accesibilidad; el tema y la bienvenida actuales deben comprobarse en móvil, escritorio, teclado y texto ampliado.
 
 ## VERIFICACIÓN
 
