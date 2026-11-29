@@ -7,7 +7,7 @@ import { cn } from "cn";
 import type { SeatMap as SeatMapData, SeatView } from "@/server/seats";
 import { Alert, AlertDescription } from "@/app/ui/components/ui/alert";
 import { Button } from "@/app/ui/components/ui/button";
-import { formatClock, formatPrice } from "@/app/ui/lib/format";
+import { formatClock, formatPrice, formatSeatType } from "@/app/ui/lib/format";
 
 // Decisión del equipo (RF-008, RNF-006): consulta periódica en lugar de tiempo real.
 const POLL_INTERVAL_MS = 5_000;
@@ -22,7 +22,7 @@ const GENERIC_ERROR = "No pudimos actualizar tu selección. Inténtalo de nuevo.
 
 function seatLabel(seat: SeatView) {
   const state = { disponible: "disponible", ocupado: "ocupado", seleccionado: "seleccionado" }[seat.status];
-  return `Fila ${seat.row}, asiento ${seat.number}, ${seat.type}, ${state}, ${formatPrice(seat.priceCents)}`;
+  return `Fila ${seat.row}, asiento ${seat.number}, ${formatSeatType(seat.type)}, ${state}, ${formatPrice(seat.priceCents)}`;
 }
 
 async function fetchMap(endpoint: string): Promise<SeatMapData> {

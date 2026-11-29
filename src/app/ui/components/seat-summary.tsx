@@ -1,4 +1,4 @@
-import { formatPrice } from "@/app/ui/lib/format";
+import { formatPrice, formatSeatType } from "@/app/ui/lib/format";
 
 interface SummarySeat {
   id: number;
@@ -17,7 +17,7 @@ export function SeatSummary({ seats, totalCents }: { seats: SummarySeat[]; total
           <li key={seat.id} className="flex flex-wrap justify-between gap-2 py-3">
             <span>
               <span className="font-bold">{`Fila ${seat.row}, asiento ${seat.number}`}</span>
-              <span className="text-sm text-muted-foreground">{` · ${seat.type}`}</span>
+              <span className="text-sm text-muted-foreground">{` · ${formatSeatType(seat.type)}`}</span>
             </span>
             <span className="font-mono">{formatPrice(seat.priceCents)}</span>
           </li>
