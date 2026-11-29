@@ -5,6 +5,14 @@ import test from "node:test";
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 // Contratos de contenido/arquitectura, no sustituyen el recorrido en navegador.
+test("el título de asientos usa el texto breve acordado", async () => {
+  assert.match(await read("src/app/ui/demo-utils.ts"), /\bseats:\s*"Tu lugar"/u);
+});
+
+test("el título de pago usa el texto breve acordado", async () => {
+  assert.match(await read("src/app/ui/demo-utils.ts"), /\bpayment:\s*"Pago de prueba"/u);
+});
+
 test("la entrada declara el inicio de demostración y las dos identidades ficticias", async () => {
   const home = await read("src/app/ui/home.tsx");
   assert.match(home, /Comenzar demostración/u);
