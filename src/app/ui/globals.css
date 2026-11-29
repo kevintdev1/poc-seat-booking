@@ -148,6 +148,76 @@
     }
 }
 
+/* Componentes de producto: misma paleta, escala y firma de pantalla de la guía. */
+.cinema-demo { overflow-wrap: anywhere; }
+.cinema-demo *, .cinema-demo *::before, .cinema-demo *::after { min-width: 0; }
+.cinema-demo [data-slot="button"] {
+  min-height: max(44px, 2.75rem);
+  height: auto;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  white-space: normal;
+  border-radius: 0.5rem;
+  flex-shrink: 1;
+}
+.cinema-demo [data-slot="button"]:disabled {
+  opacity: 1;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  border: 1px dashed var(--border);
+}
+.cinema-demo [data-slot="button"]:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+.cinema-demo [data-slot="input"], .cinema-demo select {
+  min-height: max(44px, 2.75rem);
+  height: auto;
+  max-width: 100%;
+  width: 100%;
+  padding: 0.75rem;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.cinema-demo label { display: block; font-weight: 700; }
+.cinema-demo label + [data-slot="input"], .cinema-demo label + select { margin-top: 0.5rem; }
+.cinema-demo [data-slot="card"] { font-size: 1rem; overflow: visible; }
+.demo-stack { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+.demo-stack > [data-slot="button"] { align-self: flex-start; }
+.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.demo-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); text-decoration: underline; }
+.demo-progress { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 0; border-block: 1px solid var(--border); color: var(--muted-foreground); }
+.demo-progress [aria-current="step"] { color: var(--primary); font-weight: 700; }
+.demo-notice { border: 1px solid currentColor; border-radius: 0.5rem; padding: 1rem; }
+.demo-notice > [data-slot="button"] { margin-top: 0.75rem; }
+.demo-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 1rem; align-items: end; }
+.demo-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 2rem; }
+.demo-catalog article { align-items: flex-start; }
+.demo-poster { display: block; width: 10rem; max-width: 100%; aspect-ratio: 2 / 3; border-radius: 0.5rem; }
+.demo-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.cinema-demo .demo-function { justify-content: flex-start; text-align: left; border-color: var(--primary); }
+.demo-screen { height: 0.5rem; width: 100%; max-width: 340px; background: var(--foreground); margin: 1rem auto 0; border-radius: 1rem; }
+.demo-seat-scroll { width: 100%; max-width: 100%; overflow-x: auto; padding: 0.5rem; }
+.demo-seat-rows { display: flex; flex-direction: column; gap: 0.5rem; width: max-content; min-width: 100%; padding: 0.25rem; }
+.demo-seat-row { display: flex; gap: 0.5rem; align-items: center; justify-content: center; }
+.demo-row-label { width: 2rem; flex-shrink: 0; text-align: center; font-family: var(--font-code); }
+.cinema-demo .demo-seat {
+  width: 5rem; min-width: max(44px, 5rem); min-height: max(44px, 3.5rem);
+  flex-shrink: 0; padding: 0.25rem; border-bottom-width: 4px; white-space: nowrap;
+}
+.demo-seat small { display: block; font-size: 0.75rem; }
+.cinema-demo .demo-seat-selected { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.cinema-demo .demo-seat-occupied { border-style: dashed; }
+.demo-selection-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+.cinema-demo .demo-radio { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.75rem 1rem; cursor: pointer; }
+.demo-radio input { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: var(--primary); }
+.cinema-demo fieldset:disabled .demo-radio { color: var(--muted-foreground); border-style: dashed; cursor: default; }
+@media (max-width: 760px) {
+  .demo-columns, .demo-filters { grid-template-columns: minmax(0, 1fr); }
+  .demo-catalog { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+}
+
 /* Foco separado de la selección, como define la guía CinemaSeat. */
 :focus-visible {
   outline: 3px solid var(--ring);
