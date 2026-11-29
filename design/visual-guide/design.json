@@ -1,0 +1,13 @@
+{
+  "title": "CinemaSeat · Guía visual propuesta",
+  "brief": "Guía visual de CinemaSeat: paleta oscura, tipografía, componentes y estados accesibles; no flujos reales de reserva.",
+  "artboards": [
+    {
+      "file": "01-componentes.html",
+      "title": "Guía de componentes CinemaSeat",
+      "tradeoff": "Una guía integral de cartelera, función y asientos; datos ficticios y estados locales sin reservas, tarifas ni pagos.",
+      "width": 1440,
+      "height": 2600
+    }
+  ]
+}

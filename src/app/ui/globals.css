@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-display);
+    --font-sans: var(--font-body);
+    --font-mono: var(--font-code);
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 2rem;
+    --text-hero-mobile: 2.5rem;
+    --text-hero: 4rem;
+    --leading-tight: 1.1;
+    --container-page: 80rem;
+    --breakpoint-md: 47.5rem;
+    --color-success: var(--success);
+    --color-info: var(--info);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.5);
+    --radius-md: calc(var(--radius) * 0.75);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: dark;
+    --font-display: "Arial Black", "Segoe UI", sans-serif;
+    --font-body: "Segoe UI", Arial, sans-serif;
+    --font-code: ui-monospace, Consolas, monospace;
+    --success: #86D7AE;
+    --info: #9BBEFF;
+    --background: #0F1115;
+    --foreground: #F5F6FA;
+    --card: #181B22;
+    --card-foreground: #F5F6FA;
+    --popover: #222630;
+    --popover-foreground: #F5F6FA;
+    --primary: #FBB318;
+    --primary-foreground: #171300;
+    --secondary: #222630;
+    --secondary-foreground: #F5F6FA;
+    --muted: #222630;
+    --muted-foreground: #ADB5C6;
+    --accent: #222630;
+    --accent-foreground: #F5F6FA;
+    --destructive: #FF9C99;
+    --border: #768196;
+    --input: #768196;
+    --ring: #C4B5FD;
+    --chart-1: #FBB318;
+    --chart-2: #9BBEFF;
+    --chart-3: #86D7AE;
+    --chart-4: #C4B5FD;
+    --chart-5: #FF9C99;
+    --radius: 1rem;
+    --sidebar: #181B22;
+    --sidebar-foreground: #F5F6FA;
+    --sidebar-primary: #FBB318;
+    --sidebar-primary-foreground: #171300;
+    --sidebar-accent: #222630;
+    --sidebar-accent-foreground: #F5F6FA;
+    --sidebar-border: #768196;
+    --sidebar-ring: #C4B5FD;
+}
+
+.dark {
+    --background: #0F1115;
+    --foreground: #F5F6FA;
+    --card: #181B22;
+    --card-foreground: #F5F6FA;
+    --popover: #222630;
+    --popover-foreground: #F5F6FA;
+    --primary: #FBB318;
+    --primary-foreground: #171300;
+    --secondary: #222630;
+    --secondary-foreground: #F5F6FA;
+    --muted: #222630;
+    --muted-foreground: #ADB5C6;
+    --accent: #222630;
+    --accent-foreground: #F5F6FA;
+    --destructive: #FF9C99;
+    --border: #768196;
+    --input: #768196;
+    --ring: #C4B5FD;
+    --chart-1: #FBB318;
+    --chart-2: #9BBEFF;
+    --chart-3: #86D7AE;
+    --chart-4: #C4B5FD;
+    --chart-5: #FF9C99;
+    --sidebar: #181B22;
+    --sidebar-foreground: #F5F6FA;
+    --sidebar-primary: #FBB318;
+    --sidebar-primary-foreground: #171300;
+    --sidebar-accent: #222630;
+    --sidebar-accent-foreground: #F5F6FA;
+    --sidebar-border: #768196;
+    --sidebar-ring: #C4B5FD;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground antialiased;
+    line-height: 1.5;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* Foco separado de la selección, como define la guía CinemaSeat. */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
