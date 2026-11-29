@@ -108,7 +108,7 @@ function createSchemaAndCatalog(database: DatabaseSync): void {
 }
 
 // Escenario EP-03 (catálogo sin paginación): volumen de películas configurable por entorno.
-const DEFAULT_CATALOG_SIZE = 1_000;
+const DEFAULT_CATALOG_SIZE = 5_000;
 const MAX_CATALOG_SIZE = 50_000;
 
 function catalogSize(): number {

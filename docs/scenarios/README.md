@@ -1,6 +1,6 @@
 # Guía de demostración: qué falla y por qué
 
-**CinemaSeat se construyó leyendo literalmente los requisitos y rellenando cada hueco con un supuesto.** El resultado funciona en el recorrido feliz, pero vende el mismo asiento dos veces, bloquea asientos de quien se va, ofrece películas que no se pueden reservar y envía 1,7 MB para mostrar la cartelera. Esta guía reúne cada hallazgo con su requisito de origen, cómo reproducirlo y qué evidencia guardar.
+**CinemaSeat se construyó leyendo literalmente los requisitos y rellenando cada hueco con un supuesto.** El resultado funciona en el recorrido feliz, pero vende el mismo asiento dos veces, bloquea asientos de quien se va, ofrece películas que no se pueden reservar y envía 8,5 MB para mostrar la cartelera. Esta guía reúne cada hallazgo con su requisito de origen, cómo reproducirlo y qué evidencia guardar.
 
 > Nota metodológica del equipo: una especificación incompleta no prueba por sí sola un defecto. Cada hallazgo se sustenta con una medición o una decisión documentada.
 
@@ -22,7 +22,7 @@ npm start                 # http://localhost:3000 — deja esta terminal visible
 | --- | --- | --- | --- |
 | **EP-01** Abandono del proceso | Los asientos de quien abandona quedan bloqueados 10 min y se ven "ocupados"; si cierra el navegador, pierde su propia selección | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
 | **EP-02** Selección concurrente | Dos sesiones seleccionan el mismo asiento y, si pagan a la vez, **se vende dos veces** | `npm run ep02` o dos navegadores | [ep-02-seleccion-concurrente.md](ep-02-seleccion-concurrente.md) |
-| **EP-03** Catálogo sin paginación | 1.000 películas en una sola página: 1,7 MB de HTML y tiempo lineal con el volumen | `npm run ep03` o DevTools | [ep-03-catalogo-sin-paginacion.md](ep-03-catalogo-sin-paginacion.md) |
+| **EP-03** Catálogo sin paginación | 5.000 películas en una sola página: 8,5 MB de HTML y tiempo lineal con el volumen | `npm run ep03` o DevTools | [ep-03-catalogo-sin-paginacion.md](ep-03-catalogo-sin-paginacion.md) |
 
 ## Todos los hallazgos
 
@@ -53,12 +53,13 @@ Cada fila es una consecuencia observable de un requisito ambiguo. **Tipo**: *aco
 
 | # | Hallazgo | Requisito de origen | Tipo | Cómo verlo |
 | --- | --- | --- | --- | --- |
-| H-12 | La cartelera envía 1.000 películas en una página (1,7 MB) | RF-001 sin paginación; RNF-001/009 sin umbral | Acordado | EP-03: `npm run ep03` |
-| H-13 | 988 películas están en cartelera pero no tienen funciones | RF-001 "disponibles" no define disponibilidad | Supuesto | `/peliculas/500`: "No quedan funciones" en todos los días |
+| H-12 | La cartelera envía 5.000 películas en una página (8,5 MB sin comprimir) | RF-001 sin paginación; RNF-001/009 sin umbral | Acordado | EP-03: `npm run ep03` |
+| H-13 | 4.988 películas están en cartelera pero no tienen funciones | RF-001 "disponibles" no define disponibilidad | Supuesto | `/peliculas/500`: "No quedan funciones" en todos los días |
 | H-14 | Buscar "orbita" no encuentra "Órbita cero" | RF-003 "buscar" sin reglas de coincidencia | Supuesto | `/cartelera?q=orbita` |
 | H-15 | Los disponibles de la ficha no se actualizan solos | RF-008 "mantener actualizada" sin mecanismo para la ficha | Supuesto | Abre `/peliculas/<id>` y compra en otra ventana: el número no cambia hasta recargar |
 | H-16 | El mapa sigue consultando el servidor cada 5 s con la pestaña en segundo plano (el navegador puede espaciar las consultas) | RNF-006 "tiempo real" sin frescura ni coste | Acordado (*polling*) | DevTools → Network: una petición `asientos` cada 5 s |
 | H-17 | Una fecha inválida muestra hoy sin avisar | RF-006 sin validación definida | Supuesto | `/peliculas/1?fecha=2000-01-01` |
+| H-18 | Las 12 películas con funciones quedan enterradas entre 5.000 ("La última función" en la posición 2.248) y el orden pone "… 10" antes que "… 2" | RF-001 sin orden ni destacados definidos | Supuesto | Desplázate por `/cartelera` o busca el título |
 
 ### No verificables tal como están escritos
 

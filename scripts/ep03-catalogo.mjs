@@ -2,7 +2,7 @@
 // Arranca el build de producción una vez por volumen, con una base SQLite temporal propia,
 // y mide /cartelera varias veces. Requiere `npm run build` previo.
 //
-// Uso: node scripts/ep03-catalogo.mjs [--volumenes 10,100,500,1000] [--repeticiones 3]
+// Uso: node scripts/ep03-catalogo.mjs [--volumenes 10,100,500,1000,5000] [--repeticiones 3]
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir, type as osType, release } from "node:os";
@@ -12,7 +12,7 @@ import { startNextServer } from "../tests/helpers/next-server.mjs";
 
 const { values } = parseArgs({
   options: {
-    volumenes: { type: "string", default: "10,100,500,1000" },
+    volumenes: { type: "string", default: "10,100,500,1000,5000" },
     repeticiones: { type: "string", default: "3" },
   },
 });

@@ -14,7 +14,7 @@ De esta manera, el proyecto busca demostrar de forma práctica la importancia de
 
 ## Base técnica: inicio rápido
 
-La aplicación implementa el recorrido completo: cartelera → película y función → sala → selección de asientos → modalidad de pago → pago simulado → confirmación. Usa la paleta oscura y la tipografía de nuestra guía visual mediante las variables de shadcn. Los datos de demostración (1.000 películas ficticias, de las que 12 tienen funciones; 3 salas y funciones para 7 días) se crean solos en SQLite la primera vez que se abre la cartelera. `CINEMASEAT_CATALOG_SIZE` cambia el volumen de películas (ver [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md)).
+La aplicación implementa el recorrido completo: cartelera → película y función → sala → selección de asientos → modalidad de pago → pago simulado → confirmación. Usa la paleta oscura y la tipografía de nuestra guía visual mediante las variables de shadcn. Los datos de demostración (5.000 películas ficticias, de las que 12 tienen funciones; 3 salas y funciones para 7 días) se crean solos en SQLite la primera vez que se abre la cartelera. `CINEMASEAT_CATALOG_SIZE` cambia el volumen de películas (ver [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md)).
 
 Requisitos: **Node.js 24.21.0 o superior dentro de la rama 24.x** y **npm 11.x**. El equipo trabaja desde `develop`; `main` sigue siendo la línea estable.
 
@@ -108,7 +108,7 @@ Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/c
 
 ## Escenarios didácticos
 
-La [guía de demostración](docs/scenarios/README.md) reúne los 17 hallazgos, cómo reproducir cada uno y un guion para presentarlos.
+La [guía de demostración](docs/scenarios/README.md) reúne los 18 hallazgos, cómo reproducir cada uno y un guion para presentarlos.
 
 | Escenario del propósito | Estado en la aplicación |
 | --- | --- |
@@ -116,4 +116,4 @@ La [guía de demostración](docs/scenarios/README.md) reúne los 17 hallazgos, c
 | Asientos bloqueados tras abandonar | **Reproducible**: bloqueo de 10 minutos visto como "ocupado"; "pago en caja" ocupa los asientos sin vencimiento: [EP-01](docs/scenarios/ep-01-abandono.md), `npm run ep01` |
 | Gestión inadecuada de reservas temporales | **Reproducible**: cada asiento vence por su cuenta y se paga solo una parte de lo elegido: [EP-01](docs/scenarios/ep-01-abandono.md), variante "selección escalonada" |
 | Deficiencias de búsqueda y filtrado | Presente: buscar "orbita" no encuentra "Órbita cero" (`LIKE` de SQLite) |
-| Carga excesiva de películas | **Reproducible**: 1.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |
+| Carga excesiva de películas | **Reproducible**: 5.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |
