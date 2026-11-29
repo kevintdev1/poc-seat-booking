@@ -1,17 +1,17 @@
-# Primera POC: contrato para implementar CinemaSeat
+# Primera POC: contrato y evidencia de CinemaSeat
 
-**Decisión acordada, implementación pendiente.** La primera POC permite completar cartelera → función → asientos → resumen → pago simulado → confirmación con Usuario A/B. Esta autorización sustituye el límite anterior de bienvenida mínima, sin ampliar los [RF](../RF.md), [RNF](../RNF.md) ni añadir fallos didácticos deliberados. Este documento y los [tipos compartidos](../../src/app/api/cinema/contracts.ts) fijan la frontera entre backend y UI; no acreditan funcionalidad ejecutada.
+**Implementada, con comprobaciones automatizadas y revisión funcional acotada en Edge aprobadas.** La primera POC permite completar cartelera → función → asientos → resumen → pago simulado → confirmación con Usuario A/B. Esta autorización sustituye el límite anterior de bienvenida mínima, sin ampliar los [RF](../RF.md), [RNF](../RNF.md) ni añadir fallos didácticos deliberados. Este documento y los [tipos compartidos](../../src/app/api/cinema/contracts.ts) fijan la frontera entre backend y UI. La evidencia al final distingue lo comprobado por HTTP de lo aún pendiente.
 
 ## Alcance y ejecución
 
 - Una demostración local con un proceso Next.js/Node.js 24 y un archivo SQLite persistente, fuera de `public/`. UI y servidor se comunican por HTTP; solo el servidor accede a SQLite. Sin paquetes, servicios ni autenticación pública nuevos.
 - «Comenzar demostración» permite elegir `A` o `B`; los nombres son **Usuario A** y **Usuario B**. Cada pestaña conserva su propia identidad y selección, sin sincronizarlas con otra pestaña. Ambas consultan el mismo servidor/base; la identidad enviada no demuestra autenticación ni autorización para un despliegue público.
-- Películas, salas, funciones, identidades, carteles y precios son ficticios. Los carteles se generan localmente a partir del `Movie.id`, sin token adicional, URLs ni recursos de terceros. No se capturan datos personales, bancarios ni dinero real.
+- Películas, salas, funciones, identidades, carteles y precios son ficticios. Las funciones precargadas usan las fechas estables **15 y 16 de junio de 2030**; no caducan según el reloj del equipo ni se regeneran al reiniciar. Los carteles se generan localmente a partir del `Movie.id`, sin token adicional, URLs ni recursos de terceros. No se capturan datos personales, bancarios ni dinero real.
 - UI según [CinemaSeat](../../design/system.md) y su [referencia de componentes](../../design/visual-guide/01-componentes.html): tokens existentes, estados con texto, teclado, foco, adaptación móvil/escritorio. Sin administración, historial de compras, cancelaciones, emisión oficial ni recuperación de compras pendientes.
 
 ## Contrato HTTP cerrado
 
-Las rutas siguientes se **implementarán** como Route Handlers Node.js. Se conserva `/api/health` sin cambiar su contrato. Tipos importados con `import type`; el archivo compartido no contiene valores ejecutables, validadores ni acceso a datos. Los tipos no sustituyen la validación del servidor.
+Las rutas siguientes están implementadas como Route Handlers Node.js. Se conserva `/api/health` sin cambiar su contrato. Tipos importados con `import type`; el archivo compartido no contiene valores ejecutables, validadores ni acceso a datos. Los tipos no sustituyen la validación del servidor.
 
 JSON directo, sin envoltorio `data`; `Content-Type: application/json` y `Cache-Control: no-store` para lecturas, compras y errores. Identificadores opacos, cadenas no vacías; importes enteros no negativos en centavos USD. `date` usa `YYYY-MM-DD` y `time` usa `HH:mm`, horarios locales ficticios de la demo, sin conversión de zona horaria ni regla nueva de caducidad. `format` es una etiqueta de catálogo (datos iniciales: `2D`, `3D`).
 
@@ -96,18 +96,20 @@ No hay replay ni dependencia de `Last-Event-ID`: cada conexión obtiene el estad
 
 ## Cobertura y límites verificables
 
-T1 cubre decisiones y contratos de **S1, S3, S4 y S5**; A/B es el contexto acordado de identidad, no autenticación. La comprobación funcional queda para backend, UI e integración:
+El recorrido de primera POC está implementado, sin ampliar RF/RNF. Se observaron `npm run lint`, `npm run typecheck` y `npm run build` con salida 0, y `npm test` con **24/24 aprobadas, cero fallos y cero omisiones**. Una verificación independiente reprodujo las 20 pruebas funcionales/estructurales anteriores y las dos guardas nuevas de lint y no encontró bloqueantes para la demo local en sus comprobaciones HTTP. Además, Edge headless 158 mediante CDP completó el recorrido principal sin excepciones JavaScript: A/B independiente, selección al volver/avanzar y tras conflicto, resumen de USD 19,00, fallo/éxito digital y caja, reenvío con el mismo UUID tras perder una respuesta y actualizaciones SSE. En escritorio (1440 px), móvil (375 px) y texto al 200 % no hubo desbordamiento de página; la muestra midió asientos de 80 × 56 px y botones de al menos 44 px. Es revisión acotada, no auditoría de seguridad, zoom nativo, lector de pantalla ni certificación WCAG.
 
-| Requisitos originales | Implementación / comprobación siguiente |
+| Requisitos originales | Evidencia y límite |
 | --- | --- |
-| RF-001–008 | Catálogo, ficha, selección por película/fecha/hora/sala; búsqueda/filtro opcional RF-003 en cliente; conteos actualizados. |
-| RF-009–014, RF-018 | Mapa y leyenda de disponible/ocupado/seleccionado; editar y conservar intención al navegar; conflicto visible sin exclusividad. |
-| RF-015–017, RF-021–022 | Resumen y total, confirmación completa, errores comprensibles, atomicidad sin reserva parcial. |
-| RF-023–027, RN-001–006 | Digital/caja y éxito/fallo controlables; únicamente éxito confirma/ocupa; precios de función/asiento y validación del servidor. |
+| RF-001–008 | Catálogo/detalle y conteos persistidos comprobados por HTTP; recorrido principal de ficha/navegación comprobado en Edge, sin promesa multinavegador. |
+| RF-009–014, RF-018 | Disponibilidad HTTP y ausencia de exclusividad durante selección; selección, conservación al volver/avanzar y conflicto conservado comprobados en Edge; recorrido completo solo con teclado aprobado. |
+| RF-015–017, RF-021–022 | Confirmación, total del servidor y errores públicos comprobados por HTTP; carrera sin reserva parcial. Resumen previo (USD 19,00) y estados del recorrido comprobados en Edge, no todos los errores posibles. |
+| RF-023–027, RN-001–006 | Compras digital/caja simuladas comprobadas por HTTP; fallo sin clave, reserva, ocupación ni cambio de revisión. Repetición segura y validación comprobadas; controles de éxito/fallo digital y caja y reenvío tras respuesta perdida comprobados en Edge. |
 | RNF-001, RNF-009 | Consultas acotadas al catálogo/detalle y reutilización del catálogo para filtros; evaluar fluidez, sin inventar umbrales ni afirmar rendimiento medido. |
-| RNF-002–003, RNF-010 | Revisar diseño existente, móvil/escritorio, teclado y navegadores principales; contrato no prueba usabilidad, adaptación ni compatibilidad. |
-| RNF-004 | Solo datos ficticios, validación y errores sanitizados; sin garantía de seguridad de una aplicación pública ni datos reales. |
-| RNF-005–007 | Dos pestañas con mismo archivo SQLite, SSE, carrera por el mismo asiento y fallo de pago sin ocupación; integridad transaccional. Sin cifra de carga ni SLO. |
+| RNF-002–003, RNF-010 | Revisión acotada en Edge de escritorio/móvil/texto ampliado y estados; recorrido completo solo con teclado aprobado. Matriz de navegadores/versiones no acordada; sin evaluación WCAG, lector de pantalla ni garantía de compatibilidad general. |
+| RNF-004 | Solo datos ficticios. Se probaron 19 cuerpos inválidos (400, estado intacto), identificadores tipo SQL (404) y precedencia de errores. Son sondas finitas, no auditoría de seguridad ni garantía para despliegue público. |
+| RNF-005–007 | Carrera A/B por HTTP: 201/409, exactamente una confirmación, dos asientos ocupados y un incremento de revisión, sin parcial. SSE inicial/actualización/reconexión/aborto aprobado en pruebas públicas; actualizaciones entre A/B y reconexión automática tras abrir SSE sin conexión comprobadas en Edge, conservando intención y recibiendo la instantánea actualizada. Sin cifra de carga ni SLO. |
 | RNF-008 | Separar UI, HTTP y persistencia; contrato común sin dependencias. Un proceso y SQLite local no demuestran escalabilidad. |
 
-No se renumeran requisitos ni se crean RF-019/RF-020. Esta entrega solo fija decisiones y tipos: pruebas HTTP, concurrencia, SSE, revisión visual y validación completa de RNF siguen pendientes. No se afirma una POC terminada desde este contrato.
+La medición final a 375 px con fuente raíz de 32 px confirmó que «Tu lugar» y «Pago de prueba» no parten palabras ni provocan desbordamiento de página. El lint final terminó con salida 0, sin errores y con 15 advertencias en scripts privados de QA. Se corrigió un intento previo que recorría perfiles generados; las reglas de la aplicación y pruebas permanecen activas y sus guardas fueron verificadas independientemente.
+
+La repetición segura se comprobó también con UUID en mayúsculas y asientos reordenados. Estas pruebas acotan la evidencia a los casos ejecutados; no prueban escala, todos los navegadores ni cumplimiento completo de RNF. **El seguimiento aprobó el recorrido completo solo con teclado y la reconexión automática de una nueva suscripción SSE fallida sin conexión.** La emulación offline no cortó el flujo previamente abierto: ese primer intento no acredita una caída física de red; se cambió a abrir una conexión estando offline y restaurarla. Permanecen sin especificar tiempos máximos, perfil/volumen de carga y umbrales cuantitativos. No se renumeran requisitos ni se crean RF-019/RF-020.

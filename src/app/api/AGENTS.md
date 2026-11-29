@@ -23,7 +23,7 @@ Lee la skill completa ANTES de la acción.
 ### Handlers y entradas
 - Mantén adaptadores HTTP delgados; el acceso a datos pertenece a `src/server`, no al handler ni a la UI.
 - Valida entradas no confiables en el servidor. No aceptes rutas de SQLite ni configuración privada desde parámetros HTTP.
-- No inventes autenticación, permisos, reservas, pagos ni reglas de TTL. `server-only` no sustituye autorización.
+- La [primera POC](../../../docs/decisions/primera-poc.md) autoriza catálogo, disponibilidad, compras simuladas y SSE según su contrato. No inventes autenticación, permisos, pagos reales, bloqueo temporal ni TTL. Usuario A/B es identidad demo; `server-only` no sustituye autorización.
 
 ### Runtime y errores
 - SQLite requiere runtime `nodejs`, nunca Edge ni exportación estática.
@@ -36,7 +36,7 @@ Lee la skill completa ANTES de la acción.
 | Necesidad | Lugar |
 | --- | --- |
 | Método HTTP, estado, cabeceras y cuerpo | `app/api/<recurso>/route.ts`, solo para rutas autorizadas |
-| Apertura, consulta y cierre SQLite | [../../server/db.ts](../../server/db.ts) |
+| Apertura, consulta, transacción y cierre SQLite | [../../server/](../../server/AGENTS.md); salud en `db.ts` |
 | Renderizado o primitivas | [../ui/](../ui/AGENTS.md) |
 | Regla de negocio ambigua | Aclarar requisitos antes de implementarla |
 | Nuevos errores, reintentos o concurrencia | Acordar comportamiento y pruebas; no añadir políticas implícitas |
@@ -73,7 +73,7 @@ Con un servidor iniciado, consulta `GET /api/health`. Las pruebas requieren el b
 
 ## CONTRATOS HTTP
 
-Única ruta técnica actual: [health/route.ts](health/route.ts).
+Conserva la ruta técnica [health/route.ts](health/route.ts) y su contrato siguiente. Las rutas de catálogo, detalle, compras y eventos bajo `/api/cinema` están autorizadas por la [decisión de primera POC](../../../docs/decisions/primera-poc.md); no alteres estados, cuerpos o semántica acordados ni declares su integración verificada sin pruebas.
 
 | Resultado | Estado | JSON |
 | --- | --- | --- |

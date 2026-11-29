@@ -62,15 +62,18 @@ No todo fallo es deliberado. Antes de reproducir, documentar o corregir un escen
 | Referencia | Contenido |
 | --- | --- |
 | [README.md](README.md) | Propósito educativo |
-| [docs/PRD.md](docs/PRD.md) | Alcance, stack y decisiones pendientes |
+| [docs/PRD.md](docs/PRD.md) | Alcance, stack, acuerdos y verificación pendiente |
+| [docs/decisions/primera-poc.md](docs/decisions/primera-poc.md) | Autorización de primera POC, supuestos y contrato HTTP |
 | [docs/RF.md](docs/RF.md) | Requisitos funcionales y reglas de negocio recibidos |
 | [docs/RNF.md](docs/RNF.md) | Requisitos no funcionales recibidos |
 | [design/system.md](design/system.md) | Guía visual propuesta: colores, tipografía, componentes y accesibilidad |
 | [design/visual-guide/01-componentes.html](design/visual-guide/01-componentes.html) | Muestra visual interactiva; no aplicación ni reservas reales |
 
-La UI autorizada es un inicio mínimo: bienvenida, documento y tema oscuro CinemaSeat están en `src/app/ui`; `app/page.tsx` y `app/layout.tsx` solo delegan las entradas obligatorias de Next. Se conservan `/` y `/api/health`, sin ruta pública `/ui`. La paleta y tipografía de `design/system.md` ya se aplican al inicio sobre los tokens shadcn. Los ejemplos de componentes de `design/` siguen siendo referencia, no flujos implementados. No amplíes a cartelera, reservas o autenticación sin otra tarea; no copies marcas ni recursos de terceros.
+La primera POC autoriza UI, API, persistencia y pruebas de los RF/RNF: cartelera, funciones, asientos, resumen, pago digital/caja simulado y confirmación, con Usuario A/B sin login. Este acuerdo sustituye el límite de bienvenida mínima según `docs/decisions/primera-poc.md`. El recorrido está implementado; para cada cambio, comprueba los requisitos afectados y reporta evidencia y límites, sin deducir cumplimiento RNF de la arquitectura. Solo datos ficticios, sin pagos reales ni fallos didácticos deliberados. Selección local sin exclusividad, bloqueo temporal, TTL o limpieza por abandono; validar y confirmar todos los asientos atómicamente al pagar, con conflicto explícito y disponibilidad por SSE.
 
-Los futuros escenarios y decisiones se documentarán en `docs/scenarios/` y `docs/decisions/`, pendientes de contenido.
+`src/app/ui` conserva UI, documento y tema CinemaSeat; `app/page.tsx` y `app/layout.tsx` delegan las entradas obligatorias. Se conservan `/` y `/api/health`, sin ruta pública `/ui`; la API de dominio sigue el contrato acordado. Reutiliza tokens y primitivas; los ejemplos de `design/` siguen siendo referencia. No añadas autenticación real, marcas ni recursos de terceros.
+
+Los escenarios se documentarán en `docs/scenarios/`; las decisiones de primera POC ya están en `docs/decisions/primera-poc.md`.
 
 La base instalada usa Next.js 16.4.6 App Router, React/React DOM 19.3.0, TypeScript 5.9.3 y Tailwind CSS 4.3.3 mediante `@tailwindcss/turbopack`. shadcn 4.23.1 incorpora 11 primitivas elegidas en 12 archivos (incluido `toggle`, requerido por `toggle-group`), con estilo `radix-nova`; no son pantallas de producto. SQLite usa el módulo integrado `node:sqlite` de Node.js 24, sin ORM. Las versiones y límites están en el [PRD](docs/PRD.md#9-stack-tecnológico-acordado); el despliegue sigue pendiente.
 
@@ -80,7 +83,7 @@ Next.js necesita su propio proceso servidor, sin Express separado. SQLite se usa
 
 ## Desarrollo
 
-La base es ejecutable con un inicio mínimo de CinemaSeat, sin flujo de reservas. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
+La aplicación incluye el recorrido autorizado de primera POC. Revalida los comportamientos afectados al modificarla y distingue pruebas automatizadas de revisión en navegador. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
 
 | Comando desde la raíz | Finalidad |
 | --- | --- |
@@ -88,7 +91,7 @@ La base es ejecutable con un inicio mínimo de CinemaSeat, sin flujo de reservas
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run build` | Build de producción |
-| `npm test` | `node --test tests/*.test.mjs`: siete casos: cuatro HTTP y tres de organización/guías/tema, después del build |
+| `npm test` | `node --test tests/*.test.mjs`: infraestructura, organización y dominio autorizado, después del build; reportar resultados observados |
 | `bash skills/setup.sh --help` | Consultar la ayuda de los adaptadores; sin argumentos también muestra ayuda, sin crear enlaces |
 | `bash skills/setup_test.sh` | Probar el script de adaptadores, no la aplicación; requiere Bash y el ejecutable `python` |
 

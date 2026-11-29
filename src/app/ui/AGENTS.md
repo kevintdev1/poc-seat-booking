@@ -27,7 +27,8 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 ## REGLAS CRÍTICAS — NO NEGOCIABLES
 
 ### Alcance y React
-- La autorización actual cubre el tema CinemaSeat y una bienvenida mínima. Conserva ese alcance: no añadas cartelera, reservas, autenticación, datos ficticios ni enlaces a pantallas inexistentes.
+- La [primera POC](../../../docs/decisions/primera-poc.md) autoriza «Comenzar demostración», Usuario A/B visible, cartelera, funciones, asientos, resumen, pago digital/caja simulado y confirmación. Solo datos ficticios, sin login ni pagos reales; no amplíes RF/RNF y reporta las comprobaciones aplicables sin extrapolar su cobertura.
+- Cada pestaña conserva identidad y selección independientes, con servidor/SQLite compartido. Mantén intención al navegar/pagar sin bloqueo ni TTL; presenta conflicto, fallo de pago y desconexión SSE, permitiendo corregir/reintentar según el contrato.
 - Usa Server Components por defecto; añade `"use client"` solo para interacción o APIs del navegador.
 - React Compiler no está configurado. No copies la prohibición de memoización de Prowler ni la presentes como regla lint local.
 - Prefiere imports nombrados en código propio; conserva las convenciones generadas de shadcn sin refactorizarlas por estilo.
@@ -41,7 +42,7 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 
 | Código | Ubicación actual |
 | --- | --- |
-| Inicio mínimo, sin nueva ruta | [home.tsx](home.tsx) |
+| Entrada del recorrido autorizado, sin ruta `/ui` | [home.tsx](home.tsx) y componentes de dominio necesarios |
 | Documento HTML y metadata existentes | [document.tsx](document.tsx) |
 | Estilos globales | [globals.css](globals.css) |
 | Primitivas compartidas | [components/ui/](components/ui/) y su [ámbito](components/AGENTS.md) |
@@ -56,12 +57,12 @@ Esta carpeta literal `ui` no es una ruta pública: no añadas `page.tsx` ni `rou
 
 - Mantén SQLite, rutas de archivo y configuración privada fuera de la UI; los endpoints delegan en `src/server`.
 - Pasa props serializables a fronteras cliente; nunca funciones del servidor como callbacks cliente ordinarios.
-- Valida futuras mutaciones en su entrada servidor; la validación cliente no concede permisos.
+- Valida mutaciones en su entrada servidor; la validación cliente y la identidad A/B no conceden permisos de autenticación real.
 - No presupongas autenticación, Zod, Zustand ni Server Actions de negocio: no están implementados.
 
 ## PRUEBAS
 
-Usa el [ámbito de pruebas](../../../tests/AGENTS.md). Las pruebas actuales son HTTP y de organización con `node:test`, no pruebas de reservas. Si se autoriza una modificación visual, acuerda y comprueba sus estados y accesibilidad; el tema y la bienvenida actuales deben comprobarse en móvil, escritorio, teclado y texto ampliado.
+Usa el [ámbito de pruebas](../../../tests/AGENTS.md): `node:test` cubre infraestructura/organización y admite pruebas del dominio autorizado; no acredita por sí solo el recorrido visual. Comprueba estados del flujo, móvil, escritorio, teclado y texto ampliado. Cada cambio visual debe aportar evidencia de revisión en navegador y sus límites; no presupongas Playwright instalado.
 
 ## VERIFICACIÓN
 
