@@ -45,5 +45,15 @@ export const SEAT_STATUS = {
 } as const;
 export type SeatStatus = (typeof SEAT_STATUS)[keyof typeof SEAT_STATUS];
 
+// Resultado elegido por la persona al simular el pago digital (RF-025).
+export const SIMULATED_RESULT = {
+  APPROVED: "aprobado",
+  REJECTED: "rechazado",
+} as const;
+export type SimulatedResult = (typeof SIMULATED_RESULT)[keyof typeof SIMULATED_RESULT];
+
+// Supuesto IA: el pago simulado tarda lo que una pasarela real, para mostrar el estado "procesando".
+export const PAYMENT_PROCESSING_MS = 1_500;
+
 // Días de cartelera generados a partir de hoy.
 export const SCHEDULE_DAYS = 7;

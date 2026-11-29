@@ -10,6 +10,7 @@ import { getShowtime } from "@/server/showtimes";
 import { SiteShell } from "@/app/ui/components/site-shell";
 import { SeatMap } from "@/app/ui/seat-map";
 import { Alert, AlertDescription, AlertTitle } from "@/app/ui/components/ui/alert";
+import { Button } from "@/app/ui/components/ui/button";
 import { formatLongDate, formatPrice, formatTime, parseId } from "@/app/ui/lib/format";
 
 async function loadShowtime(params: PageProps<"/funciones/[id]">["params"]) {
@@ -68,7 +69,16 @@ export default async function Funcion({ params }: PageProps<"/funciones/[id]">) 
         )}
       </section>
 
-      {seatMap && <SeatMap initialMap={seatMap} />}
+      {seatMap && (
+        <SeatMap
+          initialMap={seatMap}
+          continueAction={(
+            <Button asChild size="lg" className="h-11 px-5 text-base">
+              <Link href={`/funciones/${showtime.id}/compra`}>Continuar al pago</Link>
+            </Button>
+          )}
+        />
+      )}
     </SiteShell>
   );
 }

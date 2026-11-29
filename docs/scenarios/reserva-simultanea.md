@@ -4,19 +4,24 @@
 
 ## Por qué ocurre
 
-El servidor **comprueba y después escribe, sin bloqueo**:
+El servidor **comprueba y después escribe, sin bloqueo**, en dos momentos:
 
-1. Cada navegador consulta el mapa de asientos cada 5 segundos (*polling*).
-2. Al pulsar un asiento que se ve disponible, el servidor solo comprueba que no esté en una reserva **confirmada**. No vuelve a comprobar los bloqueos de otras sesiones: confía en lo que la persona vio en su última consulta.
-3. La tabla `seat_holds` no tiene restricción única por función y asiento, así que se aceptan los dos bloqueos.
+| Momento | Qué comprueba | Ventana vulnerable |
+| --- | --- | --- |
+| Al bloquear un asiento (`src/server/seats.ts`) | Solo que no esté en una reserva **confirmada**. No vuelve a comprobar bloqueos de otras sesiones: confía en la última consulta periódica (cada 5 s) | Hasta 5 segundos más lo que tarde la persona en pulsar |
+| Al pagar (`src/server/reservations.ts`) | Que ningún asiento esté confirmado; **después** espera 1,5 s de pago simulado y **luego** escribe, sin transacción | Los 1,5 s del pago simulado |
+
+Ni `seat_holds` ni `reservation_seats` tienen restricción única por función y asiento, así que la base acepta los duplicados.
 
 ## Cómo reproducirlo
 
 1. Ejecuta `npm run dev` y abre la misma función en dos navegadores distintos (o uno normal y otro en modo incógnito, para que tengan cookies distintas).
 2. En menos de 5 segundos, pulsa el mismo asiento disponible en los dos.
 3. **Resultado observable:** ambos lo ven como "✓ seleccionado". Cada uno ve el asiento como propio, y el número de disponibles de la función se descuenta dos veces.
+4. Pulsa "Continuar al pago" en los dos y paga **a la vez** (con menos de 1,5 s de diferencia).
+5. **Resultado observable:** las dos personas reciben "Compra confirmada" con el mismo asiento. Si una paga claramente después, recibe "Alguno de tus asientos ya fue comprado".
 
-La prueba automática `ESCENARIO ACORDADO (reserva simultánea)` de `tests/asientos.test.mjs` reproduce el paso 2 por HTTP.
+Las pruebas `ESCENARIO ACORDADO (reserva simultánea)` de `tests/asientos.test.mjs` (doble bloqueo) y `tests/reservas.test.mjs` (doble venta) lo reproducen por HTTP.
 
 ## Qué lo corregiría (no aplicado)
 

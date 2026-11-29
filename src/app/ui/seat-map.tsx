@@ -7,7 +7,7 @@ import { cn } from "cn";
 import type { SeatMap as SeatMapData, SeatView } from "@/server/seats";
 import { Alert, AlertDescription } from "@/app/ui/components/ui/alert";
 import { Button } from "@/app/ui/components/ui/button";
-import { formatPrice } from "@/app/ui/lib/format";
+import { formatClock, formatPrice } from "@/app/ui/lib/format";
 
 // Decisión del equipo (RF-008, RNF-006): consulta periódica en lugar de tiempo real.
 const POLL_INTERVAL_MS = 5_000;
@@ -31,13 +31,9 @@ async function fetchMap(endpoint: string): Promise<SeatMapData> {
   return response.json();
 }
 
-function formatExpiry(iso: string) {
-  return new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
-}
-
 interface SeatMapProps {
   initialMap: SeatMapData;
-  // Acción para continuar con la selección; se omite mientras no exista el paso siguiente.
+  // Acción para continuar con la selección; se muestra cuando hay asientos propios.
   continueAction?: ReactNode;
 }
 
@@ -166,7 +162,7 @@ export function SeatMap({ initialMap, continueAction }: SeatMapProps) {
         </p>
         {map.holdExpiresAt && (
           <p className="text-sm text-muted-foreground">
-            Apartamos tus asientos hasta las <span suppressHydrationWarning>{formatExpiry(map.holdExpiresAt)}</span>.
+            Apartamos tus asientos hasta las <span suppressHydrationWarning>{formatClock(map.holdExpiresAt)}</span>.
             Después se liberan automáticamente.
           </p>
         )}

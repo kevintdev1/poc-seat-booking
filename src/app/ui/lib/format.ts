@@ -18,6 +18,11 @@ export function formatWeekday(value: string): string {
   return new Intl.DateTimeFormat("es-EC", { weekday: "short" }).format(parseLocal(value));
 }
 
+// Hora local de un instante ISO (vencimiento de bloqueos).
+export function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function formatTime(value: string): string {
   return value.slice(11, 16);
 }

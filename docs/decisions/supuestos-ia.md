@@ -59,3 +59,17 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RF-012: "modificar su selección" | Se quita un asiento volviéndolo a pulsar, o todos con "Quitar selección" | `src/app/ui/seat-map.tsx` |
 | RF-008, RNF-006: "tiempo real" | El mapa se consulta cada 5 segundos mientras la página está abierta, también en pestañas en segundo plano | `src/app/ui/seat-map.tsx` |
 | RNF-007: "integridad de las reservas" | **Escenario acordado:** al bloquear solo se comprueba que el asiento no esté en una reserva confirmada; los bloqueos ajenos no se vuelven a comprobar. Ver [reserva simultánea](../scenarios/reserva-simultanea.md) | `src/server/seats.ts` |
+
+## Supuestos de la IA: reserva y pago simulado
+
+| Requisito ambiguo | Supuesto | Dónde |
+| --- | --- | --- |
+| RF-015, RF-021: "reservar" y "confirmación" | La reserva se crea al pagar, no antes: el PRD ordena "modalidad de pago → pago simulado → confirmación". Recibe un código `CS-XXXXXX` | `src/server/reservations.ts` |
+| RF-017: "resumen antes de su confirmación" | Página `/funciones/[id]/compra` con función, asientos, precio por asiento, total y hora de vencimiento | `src/app/ui/compra.tsx` |
+| RF-018: "navegar sin perder su selección" | La selección vive en el servidor (bloqueos), no en el navegador: se conserva al ir y volver mientras no venza el TTL | `src/server/seats.ts` |
+| RF-023, RF-024: "modalidades de pago" | Solo "pago digital" y "pago en caja". No se piden datos de tarjeta (RNF-004) | `src/app/ui/checkout-form.tsx` |
+| RF-025: "simular el pago" | La persona elige el resultado ("aprobado" o "rechazado") y el servidor tarda 1,5 s, como una pasarela | `src/server/reservations.ts` |
+| RN-004, RN-006: "confirmada" y "compra válida" | Pago digital aprobado: reserva `confirmada`, asientos ocupados. **Pago en caja: también `confirmada` en el acto y sin vencimiento**, aunque nadie pague nunca en caja | `src/server/reservations.ts` |
+| RF-027: "actualizar el estado según el resultado" | Pago rechazado: queda una reserva `pago_rechazado` que no ocupa asientos. Los bloqueos siguen hasta su TTL para reintentar; cada intento crea una reserva nueva | `src/server/reservations.ts` |
+| RF-021, RNF-004: confirmación y seguridad | Solo la sesión que pagó puede ver `/reservas/[codigo]`; para cualquier otra devuelve 404. No hay cancelación ni reembolso | `src/server/reservations.ts` |
+| RNF-007: "integridad" al pagar | **Escenario acordado:** se comprueba que los asientos sigan libres, se espera el pago simulado y después se escribe, sin transacción. Ver [reserva simultánea](../scenarios/reserva-simultanea.md) | `src/server/reservations.ts` |
