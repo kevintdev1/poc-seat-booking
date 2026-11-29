@@ -4,8 +4,11 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 
+import { getSeatMap } from "@/server/seats";
+import { readSessionId } from "@/server/session";
 import { getShowtime } from "@/server/showtimes";
 import { SiteShell } from "@/app/ui/components/site-shell";
+import { SeatMap } from "@/app/ui/seat-map";
 import { Alert, AlertDescription, AlertTitle } from "@/app/ui/components/ui/alert";
 import { formatLongDate, formatPrice, formatTime, parseId } from "@/app/ui/lib/format";
 
@@ -23,6 +26,7 @@ export default async function Funcion({ params }: PageProps<"/funciones/[id]">) 
   await connection();
   const showtime = await loadShowtime(params);
   if (!showtime) notFound();
+  const seatMap = showtime.hasStarted ? undefined : getSeatMap(showtime.id, await readSessionId());
 
   const details = [
     ["Fecha", formatLongDate(showtime.startsAt)],
@@ -63,6 +67,8 @@ export default async function Funcion({ params }: PageProps<"/funciones/[id]">) 
           </Alert>
         )}
       </section>
+
+      {seatMap && <SeatMap initialMap={seatMap} />}
     </SiteShell>
   );
 }

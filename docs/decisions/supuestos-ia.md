@@ -47,3 +47,15 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | RF-007: "información de la sala" | Nombre, filas, asientos por fila, formato, precio y disponibles, en `/funciones/[id]` | `src/app/ui/funcion.tsx` |
 | RF-008: "mantener actualizada la disponibilidad" | El número de disponibles se calcula **al cargar la página**; no se refresca solo. Descuenta asientos de reservas confirmadas y **bloqueos vigentes**: si dos personas bloquean el mismo asiento, se descuenta dos veces | `src/server/showtimes.ts` |
 | RN-001: "funciones disponibles" | Una función está disponible si no ha empezado. Si ya empezó, su página avisa y no admite reservas. Una función sin asientos libres aparece como "Agotada" | `src/app/ui/funcion.tsx`, `src/app/ui/pelicula.tsx` |
+
+## Supuestos de la IA: sala y selección de asientos
+
+| Requisito ambiguo | Supuesto | Dónde |
+| --- | --- | --- |
+| Identidad del usuario (no definida; autenticación excluida) | Cada navegador recibe una cookie anónima `cinemaseat_sesion` (`HttpOnly`, `SameSite=Lax`, sin `Secure` porque la POC corre en `http`). Solo identifica bloqueos y reservas | `src/server/session.ts` |
+| RF-010: "disponibles, ocupados y seleccionados" | Solo existen esos tres estados. **Un asiento bloqueado por otra persona se muestra como "ocupado"**, aunque se libere a los 10 minutos | `src/server/seats.ts` |
+| RF-011, RN-003: "uno o varios", "los que necesite" | No hay límite de asientos por persona ni por función | `src/server/seats.ts` |
+| RF-014: "mantenerse disponibles mientras realiza su reserva" | Cada asiento se bloquea al pulsarlo, con su propio TTL de 10 minutos desde ese momento. Pulsar otro asiento no renueva los anteriores | `src/server/seats.ts` |
+| RF-012: "modificar su selección" | Se quita un asiento volviéndolo a pulsar, o todos con "Quitar selección" | `src/app/ui/seat-map.tsx` |
+| RF-008, RNF-006: "tiempo real" | El mapa se consulta cada 5 segundos mientras la página está abierta, también en pestañas en segundo plano | `src/app/ui/seat-map.tsx` |
+| RNF-007: "integridad de las reservas" | **Escenario acordado:** al bloquear solo se comprueba que el asiento no esté en una reserva confirmada; los bloqueos ajenos no se vuelven a comprobar. Ver [reserva simultánea](../scenarios/reserva-simultanea.md) | `src/server/seats.ts` |

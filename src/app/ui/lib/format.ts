@@ -22,7 +22,8 @@ export function formatTime(value: string): string {
   return value.slice(11, 16);
 }
 
-// Ids de ruta: solo enteros positivos; cualquier otra cosa se trata como inexistente.
-export function parseId(value: string): number | undefined {
-  return /^[1-9]\d{0,8}$/.test(value) ? Number(value) : undefined;
+// Ids de ruta o JSON: solo enteros positivos; cualquier otra cosa se trata como inexistente.
+export function parseId(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  return typeof value === "string" && /^[1-9]\d{0,8}$/u.test(value) ? Number(value) : undefined;
 }

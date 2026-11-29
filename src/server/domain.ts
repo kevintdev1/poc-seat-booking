@@ -34,5 +34,16 @@ export const PAYMENT_METHOD = {
 } as const;
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
 
+// Decisión del equipo (RF-014): bloqueo con TTL fijo y liberación automática.
+export const HOLD_TTL_MINUTES = 10;
+
+// Estados visibles de un asiento (RF-010).
+export const SEAT_STATUS = {
+  AVAILABLE: "disponible",
+  OCCUPIED: "ocupado",
+  SELECTED: "seleccionado",
+} as const;
+export type SeatStatus = (typeof SEAT_STATUS)[keyof typeof SEAT_STATUS];
+
 // Días de cartelera generados a partir de hoy.
 export const SCHEDULE_DAYS = 7;
