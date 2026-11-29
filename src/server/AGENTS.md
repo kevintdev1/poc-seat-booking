@@ -65,7 +65,7 @@ Lee la skill completa ANTES de la acción.
 
 No crees capas de servicios, repositorios o modelos vacíos. La salud la consume [api/health/route.ts](../app/api/health/route.ts).
 
-Configuración: `CINEMASEAT_DATABASE_PATH` del proceso; valor predeterminado `.data/cinemaseat.sqlite`, relativo al directorio de ejecución. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
+Configuración: `CINEMASEAT_DATABASE_PATH` del proceso; valor predeterminado `.data/cinemaseat.sqlite`, relativo al directorio de ejecución. `CINEMASEAT_CATALOG_SIZE` fija el volumen de películas (1.000 por defecto, de 1 a 50.000); solo añade películas, así que para bajar el volumen usa otra base. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
 
 ## COMANDOS
 

@@ -22,7 +22,8 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | Requisito ambiguo | Supuesto | Dónde |
 | --- | --- | --- |
 | PRD §3: "los datos se precargan" | Se crean solos en el primer acceso de negocio a SQLite, sin comando aparte ni interfaz de administración | `src/server/schema.ts` |
-| RF-001: "películas disponibles" | 12 películas ficticias, siempre en cartelera; ninguna entra ni sale de cartelera | `src/server/demo-data.ts` |
+| RF-001: "películas disponibles" | 1.000 películas ficticias por defecto (`CINEMASEAT_CATALOG_SIZE`), siempre en cartelera. Las 12 primeras son destacadas y escritas a mano; el resto se genera con la misma estructura | `src/server/demo-data.ts` |
+| RF-001 y RF-005: película "disponible" | **Solo las 12 destacadas tienen funciones.** Las generadas aparecen en cartelera, pero no se pueden reservar | `src/server/schema.ts` |
 | RF-005, RF-006: "horarios" y "fecha" | 3 salas con 5 horarios diarios (12:00 a 22:00) durante los próximos 7 días. Las funciones de días nuevos se generan al avanzar la fecha; las antiguas se conservan | `src/server/schema.ts` |
 | RF-007: "información de la sala" | Una sala es un nombre y una cuadrícula de filas (A, B, C…) por número de asiento, sin pasillos ni asientos para movilidad reducida | `src/server/demo-data.ts` |
 | RN-005: "características de la función y de los asientos" | Precio base por formato (2D $5,00; 3D $7,00) más $2,00 por asiento preferencial (las dos últimas filas). Sin días de descuento ni tarifas por edad | `src/server/domain.ts` |

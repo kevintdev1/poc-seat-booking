@@ -4,12 +4,15 @@ import { join } from "node:path";
 import { startNextServer } from "./next-server.mjs";
 
 // Servidor de producción con una base SQLite temporal propia; stop() limpia ambos.
-export async function startIsolatedServer() {
+// Por defecto usa solo las 12 películas destacadas para que las pruebas sean deterministas.
+export async function startIsolatedServer({ catalogSize = 12 } = {}) {
   const directory = await mkdtemp(join(tmpdir(), "cinemaseat-"));
   const databasePath = join(directory, "test.sqlite");
   let server;
   try {
-    server = await startNextServer({ env: { CINEMASEAT_DATABASE_PATH: databasePath } });
+    server = await startNextServer({
+      env: { CINEMASEAT_DATABASE_PATH: databasePath, CINEMASEAT_CATALOG_SIZE: String(catalogSize) },
+    });
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
     throw error;

@@ -14,7 +14,7 @@ De esta manera, el proyecto busca demostrar de forma práctica la importancia de
 
 ## Base técnica: inicio rápido
 
-La aplicación implementa el recorrido completo: cartelera → película y función → sala → selección de asientos → modalidad de pago → pago simulado → confirmación. Usa la paleta oscura y la tipografía de nuestra guía visual mediante las variables de shadcn. Los datos de demostración (12 películas ficticias, 3 salas y funciones para 7 días) se crean solos en SQLite la primera vez que se abre la cartelera.
+La aplicación implementa el recorrido completo: cartelera → película y función → sala → selección de asientos → modalidad de pago → pago simulado → confirmación. Usa la paleta oscura y la tipografía de nuestra guía visual mediante las variables de shadcn. Los datos de demostración (1.000 películas ficticias, de las que 12 tienen funciones; 3 salas y funciones para 7 días) se crean solos en SQLite la primera vez que se abre la cartelera. `CINEMASEAT_CATALOG_SIZE` cambia el volumen de películas (ver [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md)).
 
 Requisitos: **Node.js 24.21.0 o superior dentro de la rama 24.x** y **npm 11.x**. El equipo trabaja desde `develop`; `main` sigue siendo la línea estable.
 
@@ -72,7 +72,7 @@ Las pruebas HTTP requieren un build previo y usan archivos SQLite temporales ais
 - [ ] Recorre la compra completa en el navegador: `/cartelera` → película → función → asientos → pago → confirmación, en móvil y escritorio, con teclado.
 - [ ] Revisa dependencias y lockfile, configuración y aliases, y separación UI/API/servidor siguiendo [REVIEW.md](REVIEW.md).
 
-Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y 26 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 19 del recorrido (cartelera, funciones, asientos, reserva y pago); la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
+Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago); la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
 
 Los resultados locales no sustituyen la reproducción en otro equipo ni la revisión de otra persona antes de integrar cambios. Las comprobaciones pendientes del checklist no se consideran realizadas por compartir el repositorio.
 
@@ -100,7 +100,7 @@ SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar
 | `src/app/ui/` | Pantallas del recorrido, documento HTML/metadata, tema CinemaSeat, componentes propios y primitivas `components/ui/`; sin ruta `/ui` |
 | `src/app/api/` | Route Handlers: salud, mapa de asientos, bloqueos y reservas |
 | `src/server/` | Conexión, esquema, datos de demostración y reglas de negocio, exclusivos del servidor |
-| `tests/` | 26 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 19 del recorrido (cartelera, funciones, asientos, reserva y pago) |
+| `tests/` | 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago) |
 
 Las guías de [UI](src/app/ui/AGENTS.md), [API](src/app/api/AGENTS.md) y [servidor](src/server/AGENTS.md) separan responsabilidades con el patrón de Prowler adaptado a este stack. Los alias y CSS del CLI shadcn apuntan a `app/ui` en `components.json`; no se regeneraron primitivas.
 
@@ -114,4 +114,4 @@ Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/c
 | Asientos bloqueados tras abandonar | Parcial: el bloqueo dura 10 minutos y se libera solo; una reserva "pago en caja" ocupa los asientos sin vencimiento. Ver [supuestos](docs/decisions/supuestos-ia.md) |
 | Gestión inadecuada de reservas temporales | Parcial: cada asiento tiene su propio TTL y seleccionar otro no renueva los anteriores |
 | Deficiencias de búsqueda y filtrado | Presente: buscar "orbita" no encuentra "Órbita cero" (`LIKE` de SQLite) |
-| Carga excesiva de películas | No reproducido: la cartelera muestra las 12 películas sin paginar; falta acordar volumen y umbrales |
+| Carga excesiva de películas | **Reproducible**: 1.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |

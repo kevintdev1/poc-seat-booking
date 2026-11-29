@@ -88,7 +88,7 @@ La aplicación es ejecutable con el recorrido completo de compra simulada y dato
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run build` | Build de producción |
-| `npm test` | `node --test tests/*.test.mjs`: 26 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 19 del recorrido (cartelera, funciones, asientos, reserva y pago), después del build |
+| `npm test` | `node --test tests/*.test.mjs`: 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago), después del build |
 | `bash skills/setup.sh --help` | Consultar la ayuda de los adaptadores; sin argumentos también muestra ayuda, sin crear enlaces |
 | `bash skills/setup_test.sh` | Probar el script de adaptadores, no la aplicación; requiere Bash y el ejecutable `python` |
 

@@ -52,6 +52,6 @@ No incluyas cambios ajenos, secretos ni archivos locales de herramientas que no 
 - Capturas si ayudan a verificar un cambio visual.
 - Exclusiones intencionales, riesgos, límites y trabajo pendiente explícitos.
 
-Hay 26 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 19 del recorrido (cartelera, funciones, asientos, reserva y pago). Comprueban por HTTP los RF, los supuestos documentados y el escenario acordado de reserva simultánea; no sustituyen la revisión en navegador. Sigue los comandos reales de [ejecución y validación](README.md#comprobar-y-ejecutar-producción); `npm test` requiere build previo. Playwright y sus navegadores no están instalados.
+Hay 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago). Comprueban por HTTP los RF, los supuestos documentados y el escenario acordado de reserva simultánea; no sustituyen la revisión en navegador. Sigue los comandos reales de [ejecución y validación](README.md#comprobar-y-ejecutar-producción); `npm test` requiere build previo. Playwright y sus navegadores no están instalados.
 
 La inicialización se prepara en `chore/team-bootstrap` y se integra en `develop`; las tareas posteriores siguen el flujo anterior. También existen comprobaciones del script de adaptadores: consulta [skills/README.md](skills/README.md). No declares pruebas o aprobaciones que no se observaron; una aprobación parcial no cubre otras unidades.
