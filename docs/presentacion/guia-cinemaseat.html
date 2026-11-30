@@ -141,14 +141,14 @@ figcaption{font-size:0.85rem;color:var(--muted);margin-top:6px}
   <div class="screen" aria-hidden="true"></div>
   <p class="eyebrow">CinemaSeat · requisitos ambiguos, consecuencias reales</p>
   <h1 id="t-resumen">Qué hicimos, qué falla y cómo demostrarlo</h1>
-  <p class="lead">CinemaSeat se construyó <strong>leyendo literalmente</strong> los requisitos funcionales (RF) y no funcionales (RNF). Cada vez que un requisito no decía algo, la IA tomó una decisión y la dejó escrita. El resultado funciona en el recorrido feliz, pero <strong>vende el mismo asiento dos veces</strong>, <strong>bloquea para siempre</strong> los asientos de quien se va, ofrece películas que no se pueden reservar y envía 8,5 MB de HTML para mostrar la cartelera.</p>
+  <p class="lead">CinemaSeat se construyó <strong>leyendo literalmente</strong> los requisitos funcionales (RF) y no funcionales (RNF). Cada vez que un requisito no decía algo, la IA tomó una decisión y la dejó escrita. El resultado funciona en el recorrido feliz, pero <strong>vende el mismo asiento dos veces</strong> (aunque la segunda persona pague horas después), <strong>bloquea para siempre</strong> los asientos de quien se va, ofrece películas que no se pueden reservar y envía 8,5 MB de HTML para mostrar la cartelera.</p>
   <p>Esta guía explica, en orden: cómo se trabajó (ramas), dónde están los datos, qué decidió el equipo, qué supuso la IA y, sobre todo, <strong>cómo reproducir cada error</strong>. Cada error indica el requisito de origen, la pantalla o el comando donde se ve y cómo habría cambiado el resultado con un requisito más preciso.</p>
   <div class="stats" role="list">
     <div class="stat" role="listitem"><b>5.000</b><span>películas en la base (12 con funciones)</span></div>
     <div class="stat" role="listitem"><b>3</b><span>escenarios del equipo: EP-01, EP-02, EP-03</span></div>
     <div class="stat" role="listitem"><b>18</b><span>hallazgos documentados y reproducibles</span></div>
     <div class="stat" role="listitem"><b>28</b><span>pruebas automáticas, todas en verde</span></div>
-    <div class="stat" role="listitem"><b>12</b><span>ramas encadenadas, una finalidad cada una</span></div>
+    <div class="stat" role="listitem"><b>13</b><span>ramas encadenadas, una finalidad cada una</span></div>
   </div>
   <div class="callout">
     <p><strong>Nota metodológica del equipo:</strong> una especificación incompleta no prueba por sí sola la existencia de un defecto. Por eso cada hallazgo de esta guía va acompañado de una medición, una captura, una línea del registro del servidor o una prueba automática.</p>
@@ -318,7 +318,7 @@ duplicados
       <tr><td><code>GET /api/funciones/[id]/asientos</code></td><td>El mapa, <strong>cada 5 segundos</strong></td><td>Lista de asientos con precio y estado: <code>disponible</code>, <code>ocupado</code> o <code>seleccionado</code>. Puedes abrirla directamente en el navegador</td></tr>
       <tr><td><code>POST /api/funciones/[id]/bloqueos</code></td><td>Al pulsar un asiento libre</td><td>201 <code>{seatId}</code>, <strong>sin hora de vencimiento</strong>; 409 si ya está vendido</td></tr>
       <tr><td><code>DELETE /api/funciones/[id]/bloqueos?seatId=N</code></td><td>Al quitar un asiento o "Quitar selección"</td><td>204. Es la <strong>única</strong> forma de liberar un bloqueo sin comprar</td></tr>
-      <tr><td><code>POST /api/reservas</code></td><td>Al pulsar "Pagar"</td><td>Tras 1,5 s: 201 con el código y el estado, o 409 si los asientos ya no están libres</td></tr>
+      <tr><td><code>POST /api/reservas</code></td><td>Al pulsar "Pagar"</td><td>Tras 1,5 s: 201 con el código y el estado. <strong>No vuelve a comprobar</strong> si los asientos ya se vendieron (EP-02)</td></tr>
       <tr><td><code>GET /api/health</code></td><td>Salud técnica</td><td><code>{"status":"ok","database":"sqlite"}</code></td></tr>
     </tbody>
   </table>
@@ -343,11 +343,13 @@ duplicados
     <li><span class="branch">fix/formato-hora-asiento</span> <span class="meta">2dc196d · 3 archivos</span><br><strong>fix: muestra la hora en formato 24 h y el tipo de asiento con tilde.</strong> Detectado en las capturas: "06:18 p. m.." con punto doble y "estandar" sin tilde.</li>
     <li><span class="branch">docs/guia-presentacion</span> <span class="meta">5efbbdb · 18 archivos</span><br><strong>docs: agrega guía HTML de presentación y consulta de la base por consola.</strong> <code>npm run base</code> y esta guía con capturas reales.</li>
     <li><span class="branch">feature/bloqueo-sin-caducidad</span> <span class="meta">8ed5ca3 y la revisión de esta guía</span><br><strong>feat: bloquea asientos sin caducidad cuando la persona abandona.</strong> El equipo revisó la decisión del bloqueo: de "TTL de 10 minutos" a <strong>"sin caducidad"</strong>, para reproducir los bloqueos persistentes del README. La API deja de devolver hora de vencimiento, la interfaz usa el texto literal del requisito y se actualizan pruebas, scripts y esta guía.</li>
+    <li><span class="branch">feature/pago-sin-recomprobar</span> <span class="meta">84d6396 y la revisión de esta guía</span><br><strong>feat: cobra el pago sin volver a comprobar si el asiento sigue libre.</strong> Antes, la doble venta solo ocurría si las dos personas pagaban con menos de 1,5 s de diferencia, imposible a mano con dos navegadores. Ahora la disponibilidad se comprueba <strong>solo al seleccionar</strong> (RN-002 no dice cuándo), así que quien paga después también compra el asiento.</li>
   </ol>
   <h3>Cómo enviarlas</h3>
 <pre><code>git push -u origin feature/datos-demo feature/cartelera feature/funciones feature/sala-asientos \
   feature/reserva-pago docs/estado-recorrido feature/catalogo-masivo feature/escenarios-prueba \
-  feature/catalogo-5000 fix/formato-hora-asiento docs/guia-presentacion feature/bloqueo-sin-caducidad</code></pre>
+  feature/catalogo-5000 fix/formato-hora-asiento docs/guia-presentacion feature/bloqueo-sin-caducidad \
+  feature/pago-sin-recomprobar</code></pre>
   <p>Abre los PR hacia <code>develop</code> <strong>en ese mismo orden</strong> y fusiona cada uno antes del siguiente. Mientras el anterior no esté fusionado, cada PR mostrará también los commits previos; al fusionarlo, el diff del siguiente se reduce a su propio commit. Cada PR necesita la revisión de otra persona del equipo.</p>
 </section>
 
@@ -360,11 +362,12 @@ duplicados
     <tbody>
       <tr><td>¿Cómo tratar las ambigüedades?</td><td><strong>Implementar literalmente y documentar cada supuesto</strong></td><td>Todos</td><td>El registro de supuestos de la sección siguiente</td></tr>
       <tr><td>¿Cuánto dura la selección de asientos?</td><td><strong>Sin caducidad: el asiento queda bloqueado si el usuario abandona</strong> <span class="muted">(revisada el 29-11-2026; antes, TTL de 10 minutos)</span></td><td>RF-014, RF-018</td><td>EP-01: los asientos abandonados quedan bloqueados <strong>para siempre</strong></td></tr>
-      <tr><td>¿Qué pasa si dos personas eligen el mismo asiento?</td><td><strong>Vulnerable a propósito: comprobar y después escribir, sin bloqueo</strong></td><td>RNF-005, RNF-007</td><td>EP-02: doble selección y doble venta</td></tr>
+      <tr><td>¿Qué pasa si dos personas eligen el mismo asiento?</td><td><strong>Vulnerable a propósito: comprobar y después escribir, sin bloqueo</strong>. La comprobación se hace solo al seleccionar; al pagar no se repite <span class="muted">(revisada el 30-11-2026)</span></td><td>RN-002, RNF-005, RNF-007</td><td>EP-02: doble selección y doble venta, a cualquier hora</td></tr>
       <tr><td>¿Cómo se logra el "tiempo real"?</td><td><strong>Consulta periódica cada pocos segundos (<em>polling</em>)</strong></td><td>RF-008, RNF-006</td><td>El mapa pregunta al servidor cada 5 s</td></tr>
     </tbody>
   </table>
   <div class="callout"><p><strong>Por qué "sin caducidad" es la lectura literal.</strong> RF-014 dice que los asientos deben mantenerse disponibles para el usuario "<em>mientras realiza su reserva</em>". No dice cuánto dura eso, ni cómo saber que la persona dejó de reservar, ni qué hacer si cierra la pestaña. Un sistema que lo cumple al pie de la letra <strong>nunca sabe que la persona se fue</strong>, así que nunca libera el asiento. El equipo eligió esta lectura para que EP-01 muestre el escenario del README: "permanencia de asientos bloqueados después de abandonar el proceso". En la interfaz se ve con la misma frase del requisito: "Apartamos tus asientos mientras realizas tu reserva", sin hora.</p></div>
+  <div class="callout"><p><strong>Por qué al pagar no se comprueba nada.</strong> RN-002 dice "<em>Únicamente se podrán reservar asientos disponibles</em>", pero no dice <strong>cuándo</strong> hay que comprobarlo. La aplicación lo comprueba en el momento en que la persona elige el asiento y, desde ahí, da por hecho que sigue siendo suyo. Leído literalmente, RN-002 se cumple: el asiento estaba disponible cuando se eligió. El problema es que otra persona puede haberlo elegido también y haber pagado antes.</p></div>
   <p>Además, por defecto y sin objeción del equipo: precio base por función más recargo por tipo de asiento; cookie anónima como identidad (no hay inicio de sesión); unas 12 películas con funciones y 7 días de cartelera; pruebas con <code>node:test</code>, sin instalar Playwright.</p>
 </section>
 
@@ -402,6 +405,7 @@ duplicados
     <tr><td>RF-012: "modificar su selección"</td><td>Volver a pulsar quita el asiento; "Quitar selección" quita todos</td><td><code>seat-map.tsx</code></td></tr>
     <tr><td>RF-015, RF-021: "reservar", "confirmación"</td><td>La reserva se crea al pagar y recibe un código <code>CS-XXXXXX</code></td><td><code>reservations.ts</code></td></tr>
     <tr><td>RF-018: "sin perder su selección"</td><td>La selección vive en el servidor indefinidamente, mientras la cookie exista</td><td><code>seats.ts</code></td></tr>
+    <tr><td>RN-002: "solo asientos disponibles"</td><td><strong>Se comprueba solo al seleccionar.</strong> Al pagar no se vuelve a comprobar: quien paga después también compra el asiento</td><td><code>reservations.ts</code></td></tr>
     <tr><td>RF-023 a RF-025: pago simulado</td><td>"Pago digital" (eliges aprobado o rechazado) o "pago en caja"; el servidor tarda 1,5 s</td><td><code>reservations.ts</code></td></tr>
     <tr><td>RN-004, RN-006: "confirmada", "compra válida"</td><td><strong>El pago en caja confirma en el acto y nunca vence</strong></td><td><code>reservations.ts</code></td></tr>
     <tr><td>RF-027: estado según el pago</td><td>El rechazo deja una reserva <code>pago_rechazado</code> y los asientos siguen bloqueados para siempre; cada reintento crea otra reserva</td><td><code>reservations.ts</code></td></tr>
@@ -534,19 +538,21 @@ npm run ep01 -- --funcion 27 --asientos F7,F8 --liberar   # quita los asientos a
 <!-- ============================================================ EP-02 -->
 <section id="ep02" aria-labelledby="t-ep02">
   <h2 id="t-ep02">EP-02 · Selección concurrente del mismo asiento</h2>
-  <p class="lead">Dos personas pueden quedarse con el mismo asiento y, <strong>si pagan casi a la vez, el asiento se vende dos veces</strong>. Lo reprodujimos en un navegador Chrome real con dos sesiones independientes: las dos recibieron "Compra confirmada" para F7.</p>
+  <p class="lead">Dos personas pueden quedarse con el mismo asiento y <strong>comprarlo las dos</strong>, aunque la segunda pague minutos u horas después. Lo reprodujimos en un Chrome real con dos sesiones: A pagó y recibió su confirmación; <strong>después</strong> pagó B y también recibió "Compra confirmada" para F7.</p>
+
   <h3>De dónde sale</h3>
   <table><thead><tr><th>Requisito</th><th>Qué dice</th><th>Qué le falta</th></tr></thead><tbody>
+    <tr><td>RN-002</td><td>"Únicamente se podrán reservar asientos disponibles"</td><td><strong>Cuándo</strong> se comprueba: al seleccionar, al pagar o en los dos</td></tr>
     <tr><td>RF-014</td><td>Los asientos se mantienen disponibles "<strong>para el usuario</strong>"</td><td>Si son exclusivos o si otra persona también puede elegirlos</td></tr>
     <tr><td>RNF-005</td><td>"Soportar múltiples usuarios de manera simultánea"</td><td>Qué pasa cuando dos usuarios piden lo mismo</td></tr>
     <tr><td>RNF-007</td><td>"Garantizar la integridad de las reservas"</td><td>Un criterio comprobable, por ejemplo "exactamente una compra gana"</td></tr>
     <tr><td>RNF-006</td><td>Disponibilidad "en tiempo real"</td><td>Cuánto retraso se tolera</td></tr>
   </tbody></table>
 
-  <h3>Por qué ocurre: comprobar y después escribir</h3>
-  <table><thead><tr><th>Momento</th><th>Qué comprueba el servidor</th><th>Ventana vulnerable</th></tr></thead><tbody>
-    <tr><td>Al pulsar un asiento (<code>src/server/seats.ts</code>)</td><td>Solo que no esté en una reserva <strong>confirmada</strong>. No comprueba si otra persona lo está eligiendo: confía en lo que el navegador vio en su última consulta</td><td>Hasta 5 s (el <em>polling</em>) más lo que tarde la persona en pulsar</td></tr>
-    <tr><td>Al pagar (<code>src/server/reservations.ts</code>)</td><td>Que ningún asiento esté confirmado; <strong>después</strong> espera 1,5 s de pago simulado y <strong>luego</strong> escribe, sin transacción</td><td>Los 1,5 s del pago</td></tr>
+  <h3>Por qué ocurre: se comprueba al seleccionar y se escribe al pagar</h3>
+  <table><thead><tr><th>Momento</th><th>Qué comprueba el servidor</th><th>Consecuencia</th></tr></thead><tbody>
+    <tr><td>Al pulsar un asiento (<code>src/server/seats.ts</code>)</td><td>Solo que no esté vendido (RN-002). No comprueba si otra persona lo tiene seleccionado: confía en lo que el navegador vio en su última consulta</td><td>Dos sesiones pueden seleccionar el mismo asiento si lo pulsan con menos de 5 s de diferencia (el <em>polling</em>)</td></tr>
+    <tr><td>Al pagar (<code>src/server/reservations.ts</code>)</td><td><strong>Nada.</strong> Da por buena la comprobación hecha al seleccionar, espera 1,5 s de pago simulado y escribe, sin transacción</td><td>Quien paga después <strong>también</strong> compra el asiento. No hay ventana de tiempo: como la selección no caduca (EP-01), puede pagar horas después</td></tr>
   </tbody></table>
   <p>Además, ni <code>seat_holds</code> ni <code>reservation_seats</code> tienen una restricción única por función y asiento, así que la base acepta los duplicados.</p>
 
@@ -554,54 +560,63 @@ npm run ep01 -- --funcion 27 --asientos F7,F8 --liberar   # quita los asientos a
   <ol class="steps">
     <li>Abre la aplicación en <strong>dos sesiones independientes</strong> (Chrome y Edge, o normal e incógnito) y colócalas lado a lado.</li>
     <li>En las dos, abre <strong>la misma función</strong> (misma URL <code>/funciones/&lt;id&gt;</code>).</li>
-    <li>Pulsa <strong>F7</strong> en A y, <strong>en menos de 5 segundos</strong>, pulsa F7 en B. Las dos muestran "✓7" y "Asientos seleccionados: 1 · F7".</li>
+    <li>Pulsa <strong>F7</strong> en A y, <strong>en menos de 5 segundos</strong>, pulsa F7 en B. Las dos muestran "✓7" y "Asientos seleccionados: 1 · F7". <strong>Es el único paso con prisa.</strong></li>
     <li>En las dos: "Continuar al pago" → "Pago digital" → "Aprobado".</li>
-    <li>Pulsa <strong>"Pagar"</strong> en A y en B con <strong>menos de 1,5 s</strong> de diferencia.</li>
-    <li>Las dos llegan a "Compra confirmada", con códigos distintos y el mismo asiento F7. Confírmalo con <code>npm run base -- duplicados</code>.</li>
+    <li>Pulsa <strong>"Pagar" en A</strong> y espera su "Compra confirmada".</li>
+    <li><strong>Después</strong>, sin prisa, pulsa "Pagar" en B: también llega a "Compra confirmada", con otro código y el mismo F7. Confírmalo con <code>npm run base -- duplicados</code>.</li>
   </ol>
-  <p>Si B paga claramente después, recibe "Alguno de tus asientos ya fue comprado". También es una observación válida: muestra <strong>dónde</strong> se valida el conflicto.</p>
+  <p>Detalle extra: si B vuelve al mapa antes de pagar, ve su propio F7 con "×" (ya vendido a A), pero su pantalla de pago lo sigue ofreciendo y lo cobra.</p>
 
   <div class="grid2">
     <figure><img src="capturas/06-ep02-sesion-a-seleccionado.jpg" alt="Sesión A: mapa de la Sala 3 con F7 seleccionado y el texto Asientos seleccionados: 1, F7, total 7 dólares" loading="lazy"><figcaption>Sesión A: F7 seleccionado ("✓7").</figcaption></figure>
     <figure><img src="capturas/07-ep02-sesion-b-seleccionado.jpg" alt="Sesión B: el mismo mapa con el mismo asiento F7 también seleccionado" loading="lazy"><figcaption>Sesión B: el <strong>mismo</strong> F7 también seleccionado (H-02).</figcaption></figure>
     <figure><img src="capturas/08-ep02-sesion-c-ve-ocupado.jpg" alt="Sesión C: el asiento F7 aparece con una equis, como ocupado" loading="lazy"><figcaption>Una tercera persona ve F7 como "×" ocupado, aunque nadie lo compró todavía (H-06).</figcaption></figure>
     <figure><img src="capturas/09-ep02-resumen-y-pago.jpg" alt="Pantalla Resumen y pago con el asiento F7, el total y las opciones Pago digital y Pago en caja" loading="lazy"><figcaption>Resumen y pago (RF-016, RF-017, RF-023, RF-024).</figcaption></figure>
-    <figure><img src="capturas/10-ep02-confirmacion-a.jpg" alt="Confirmación de la sesión A: Compra confirmada, Fila F asiento 7" loading="lazy"><figcaption>Sesión A: "Compra confirmada" para Fila F, asiento 7.</figcaption></figure>
-    <figure><img src="capturas/11-ep02-confirmacion-b.jpg" alt="Confirmación de la sesión B: también Compra confirmada para Fila F asiento 7, con otro código" loading="lazy"><figcaption>Sesión B: también confirmada, otro código, <strong>mismo asiento</strong> (H-01).</figcaption></figure>
+    <figure><img src="capturas/10-ep02-confirmacion-a.jpg" alt="Confirmación de la sesión A: Compra confirmada, Fila F asiento 7" loading="lazy"><figcaption>1.º Sesión A paga: "Compra confirmada" para Fila F, asiento 7.</figcaption></figure>
+    <figure><img src="capturas/11-ep02-confirmacion-b.jpg" alt="Confirmación de la sesión B: también Compra confirmada para Fila F asiento 7, con otro código" loading="lazy"><figcaption>2.º Sesión B paga <strong>después</strong>: también confirmada, otro código, <strong>mismo asiento</strong> (H-01).</figcaption></figure>
   </div>
 
   <h3>Reproducirlo por consola (para repetir varias veces)</h3>
 <pre><code>npm start                                            # terminal 1: muestra el registro del servidor
-npm run ep02                                         # terminal 2: 3 repeticiones con pagos simultáneos
-npm run ep02 -- --modo secuencial --repeticiones 3   # B paga después: debe recibir 409
+npm run ep02 -- --modo secuencial --repeticiones 3   # terminal 2: B paga cuando A ya tiene su confirmación
+npm run ep02                                         # pagos simultáneos, 3 repeticiones
 npm run ep02 -- --funcion 27 --asiento F7            # función y asiento concretos
 npm run base -- duplicados                           # lista los asientos vendidos dos veces</code></pre>
-  <p>Resultado observado en este equipo:</p>
-  <table><thead><tr><th>Modo</th><th>Bloqueos A/B</th><th>Pagos A/B</th><th>Resultado</th></tr></thead><tbody>
+  <p>Resultado observado en este equipo (30-11-2026):</p>
+  <table><thead><tr><th>Modo</th><th>Selección A/B</th><th>Pagos A/B</th><th>Resultado</th></tr></thead><tbody>
+    <tr><td><code>secuencial</code>, 3 repeticiones</td><td>201 / 201</td><td>201 / 201</td><td><strong>Doble venta en las 3</strong></td></tr>
     <tr><td><code>simultaneo</code>, 3 repeticiones</td><td>201 / 201</td><td>201 / 201</td><td><strong>Doble venta en las 3</strong></td></tr>
-    <tr><td><code>secuencial</code></td><td>201 / 201</td><td>201 / 409</td><td>Una venta; B recibe <code>asientos_no_disponibles</code></td></tr>
-    <tr><td>Navegador Chrome, dos sesiones</td><td>✓ / ✓</td><td>Confirmada / Confirmada</td><td><strong>Doble venta</strong> (CS-AE8R5C y CS-2UFP3C)</td></tr>
+    <tr><td>Chrome real: A paga y después B</td><td>✓ / ✓</td><td>Confirmada / Confirmada</td><td><strong>Doble venta</strong> (CS-44C5PH y CS-T5U6YG)</td></tr>
   </tbody></table>
+<pre><code>npm run base -- duplicados
+┌─────────┬─────────┬─────────┬────────┬────────────────────────┐
+│ (index) │ funcion │ asiento │ ventas │ codigos                │
+├─────────┼─────────┼─────────┼────────┼────────────────────────┤
+│ 0       │ 27      │ 'A2'    │ 2      │ 'CS-796TGV, CS-379FAN' │
+│ …       │ …       │ …       │ …      │ …                      │
+│ 6       │ 27      │ 'F7'    │ 2      │ 'CS-44C5PH, CS-T5U6YG' │
+└─────────┴─────────┴─────────┴────────┴────────────────────────┘</code></pre>
+
   <h3>La evidencia más clara: el registro del servidor</h3>
-  <p>El orden de las líneas lo demuestra: las dos sesiones pasan <code>pago_comprobado</code> <strong>antes</strong> de que cualquiera llegue a <code>reserva_escrita</code>. Ninguna vio la compra de la otra. Además, <code>bloqueado_por_otra_sesion=si</code> en la segunda línea muestra que el servidor <em>sabía</em> que el asiento estaba bloqueado y aun así lo aceptó.</p>
-<pre><code>[cinemaseat] 2026-11-30T01:55:05.051Z bloqueo_creado funcion=27 asiento=F7 sesion=83d72ae3 vence=nunca bloqueado_por_otra_sesion=no
-[cinemaseat] 2026-11-30T01:55:05.147Z bloqueo_creado funcion=27 asiento=F7 sesion=ecb13b36 vence=nunca bloqueado_por_otra_sesion=si
-[cinemaseat] 2026-11-30T01:55:05.911Z pago_comprobado funcion=27 asientos=F7 sesion=83d72ae3 metodo=digital
-[cinemaseat] 2026-11-30T01:55:05.917Z pago_comprobado funcion=27 asientos=F7 sesion=ecb13b36 metodo=digital
-[cinemaseat] 2026-11-30T01:55:07.437Z reserva_escrita funcion=27 codigo=CS-AE8R5C estado=confirmada sesion=83d72ae3
-[cinemaseat] 2026-11-30T01:55:07.449Z reserva_escrita funcion=27 codigo=CS-2UFP3C estado=confirmada sesion=ecb13b36</code></pre>
+  <p>En la quinta línea, B empieza a pagar cuando F7 <strong>ya está vendido</strong> a A: <code>ya_vendidos=F7 recomprobado=no</code>. El servidor lo sabía y aun así cobró. En la segunda, <code>bloqueado_por_otra_sesion=si</code> muestra que también aceptó la doble selección sabiendo que el asiento estaba elegido.</p>
+<pre><code>[cinemaseat] 2026-11-30T02:51:16.744Z bloqueo_creado funcion=27 asiento=F7 sesion=2d75ebe7 vence=nunca bloqueado_por_otra_sesion=no
+[cinemaseat] 2026-11-30T02:51:16.853Z bloqueo_creado funcion=27 asiento=F7 sesion=341012f6 vence=nunca bloqueado_por_otra_sesion=si
+[cinemaseat] 2026-11-30T02:51:17.583Z pago_iniciado funcion=27 asientos=F7 sesion=2d75ebe7 ya_vendidos=ninguno recomprobado=no metodo=digital
+[cinemaseat] 2026-11-30T02:51:19.115Z reserva_escrita funcion=27 codigo=CS-44C5PH estado=confirmada sesion=2d75ebe7
+[cinemaseat] 2026-11-30T02:51:19.223Z pago_iniciado funcion=27 asientos=F7 sesion=341012f6 ya_vendidos=F7 recomprobado=no metodo=digital
+[cinemaseat] 2026-11-30T02:51:20.741Z reserva_escrita funcion=27 codigo=CS-T5U6YG estado=confirmada sesion=341012f6</code></pre>
 
   <h3>Respuestas a las preguntas del documento</h3>
   <table><thead><tr><th>Pregunta de EP-02</th><th>Respuesta en esta implementación</th></tr></thead><tbody>
-    <tr><td>¿Existen confirmaciones duplicadas?</td><td>Sí, cuando los pagos coinciden dentro de 1,5 s</td></tr>
-    <tr><td>¿Qué sesión recibe un conflicto?</td><td>Ninguna al seleccionar. Al pagar, solo la que llega cuando la otra ya escribió</td></tr>
-    <tr><td>¿En qué punto se valida la disponibilidad?</td><td>Al seleccionar (solo contra confirmadas) y al pagar (antes de esperar el pago, no al escribir)</td></tr>
+    <tr><td>¿Existen confirmaciones duplicadas?</td><td><strong>Sí, siempre</strong> que las dos sesiones lleguen a seleccionar el asiento</td></tr>
+    <tr><td>¿Qué sesión recibe un conflicto?</td><td><strong>Ninguna.</strong> Ni al seleccionar (dentro de los 5 s) ni al pagar</td></tr>
+    <tr><td>¿En qué punto se valida la disponibilidad?</td><td>Solo al seleccionar, y solo contra asientos ya vendidos. Al pagar no se valida</td></tr>
     <tr><td>Efecto colateral</td><td>Los "disponibles" de la función bajan 2 por un solo asiento (H-03)</td></tr>
   </tbody></table>
 
   <h3>Si el requisito hubiera sido preciso</h3>
-  <p class="refined"><strong>RNF-007 refinado:</strong> "Un asiento pertenece como máximo a una reserva confirmada por función. Si dos sesiones piden o pagan el mismo asiento, exactamente una lo obtiene y la otra recibe 'asiento no disponible' (HTTP 409). Se verifica con 50 repeticiones simultáneas sin ninguna venta duplicada." La IA habría tenido que añadir una restricción <code>UNIQUE (showtime_id, seat_id)</code> y comprobar y escribir dentro de una misma transacción. Ninguna de las dos cosas se deduce de "garantizar la integridad".</p>
-  <p><strong>Repetición:</strong> con ese cambio, <code>npm run ep02 -- --repeticiones 50</code> debería dar siempre "una venta y un conflicto". Las dos pruebas <code>ESCENARIO ACORDADO</code> habría que invertirlas de acuerdo con el equipo.</p>
+  <p class="refined"><strong>RN-002 y RNF-007 refinados:</strong> "La disponibilidad se comprueba otra vez al confirmar el pago, en la misma operación que registra la compra. Un asiento pertenece como máximo a una reserva confirmada por función: si dos sesiones lo piden o lo pagan, exactamente una lo obtiene y la otra recibe 'asiento no disponible' (HTTP 409). Se verifica con 50 repeticiones de <code>npm run ep02</code> en ambos modos sin ninguna venta duplicada." La IA habría tenido que volver a comprobar al pagar, hacerlo dentro de una transacción y añadir <code>UNIQUE (showtime_id, seat_id)</code>. Nada de eso se deduce de "únicamente asientos disponibles" ni de "garantizar la integridad".</p>
+  <p><strong>Repetición:</strong> con ese cambio, <code>npm run ep02 -- --modo secuencial --repeticiones 50</code> debería dar siempre "una venta y un conflicto". Las tres pruebas <code>ESCENARIO ACORDADO</code> de EP-02 habría que invertirlas de acuerdo con el equipo.</p>
 </section>
 
 <!-- ============================================================ EP-03 -->
@@ -692,13 +707,13 @@ CINEMASEAT_DATABASE_PATH=.data/catalogo-5000.sqlite CINEMASEAT_CATALOG_SIZE=5000
   <h3 class="muted" style="font-size:1rem;margin-top:8px">Concurrencia e integridad</h3>
 
   <article class="finding" id="h01" aria-labelledby="t-h01">
-    <h3 id="t-h01"><span class="label acordado">ACORDADO</span>H-01 · El mismo asiento se vende dos veces</h3>
+    <h3 id="t-h01"><span class="label acordado">ACORDADO</span>H-01 · El mismo asiento se vende dos veces, aunque la segunda persona pague mucho después</h3>
     <dl>
-      <dt>Requisito</dt><dd>RNF-007 "garantizar la integridad de las reservas" y RNF-005 "múltiples usuarios simultáneos", sin criterio verificable.</dd>
-      <dt>Qué hizo la IA</dt><dd>Por decisión del equipo: al pagar comprueba, espera 1,5 s y escribe, sin transacción ni restricción única (<code>checkout</code> en <code>src/server/reservations.ts</code>).</dd>
-      <dt>Dónde se ve</dt><dd>Dos pantallas <code>/reservas/CS-…</code> con el mismo asiento; registro del servidor; <code>npm run base -- duplicados</code>.</dd>
-      <dt>Reproducir</dt><dd>Navegador: <a href="#ep02">EP-02</a>, pasos 1 a 6. Consola: <code>npm run ep02</code> y luego <code>npm run base -- duplicados</code>.</dd>
-      <dt>Si el requisito dijera…</dt><dd class="refined">"Ante dos compras simultáneas del mismo asiento, exactamente una se confirma y la otra recibe 'asiento no disponible'." → restricción única y transacción.</dd>
+      <dt>Requisito</dt><dd>RN-002 "únicamente asientos disponibles" sin decir <em>cuándo</em> se comprueba; RNF-007 "integridad" y RNF-005 "simultáneos" sin criterio verificable.</dd>
+      <dt>Qué hizo la IA</dt><dd>Por decisión del equipo: la disponibilidad se comprueba solo al seleccionar; al pagar <strong>no se vuelve a comprobar</strong> y se escribe sin transacción ni restricción única (<code>checkout</code> en <code>src/server/reservations.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>Dos pantallas <code>/reservas/CS-…</code> con el mismo asiento (capturas 10 y 11); en el registro, <code>ya_vendidos=F7 recomprobado=no</code>; <code>npm run base -- duplicados</code>.</dd>
+      <dt>Reproducir</dt><dd>Navegador: <a href="#ep02">EP-02</a>, pasos 1 a 6 (A paga y después B). Consola: <code>npm run ep02 -- --modo secuencial</code> y luego <code>npm run base -- duplicados</code>.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Al confirmar el pago se vuelve a comprobar la disponibilidad; si el asiento ya se vendió, el pago se rechaza con 'asiento no disponible'." → nueva comprobación al pagar, transacción y restricción única.</dd>
     </dl>
   </article>
 
@@ -939,12 +954,12 @@ node --test --test-name-pattern="ESCENARIO" tests/*.test.mjs   # solo los escena
     <tr><td><code>catalogo-masivo.test.mjs</code></td><td class="num">2</td><td>EP-03: las 100 películas en una sola página; las generadas sin funciones (H-13)</td></tr>
     <tr><td><code>funciones.test.mjs</code></td><td class="num">4</td><td>RF-005/RF-006 (7 fechas), <strong>supuesto</strong> fecha inválida → hoy (H-17), RF-007/RF-008 (sala), RN-001 (función iniciada)</td></tr>
     <tr><td><code>asientos.test.mjs</code></td><td class="num">5</td><td>RF-009/RF-010 (mapa), RF-011/RF-012 (bloquear, quitar), <strong>ESCENARIO ACORDADO EP-01</strong>: el bloqueo no caduca nunca, RN-001/RN-002 (errores), <strong>ESCENARIO ACORDADO EP-02</strong>: doble bloqueo</td></tr>
-    <tr><td><code>reservas.test.mjs</code></td><td class="num">6</td><td>Pago aprobado y asientos ocupados, pago rechazado y reintento, pago en caja, errores (incluida la selección quitada), conflicto 409 secuencial, <strong>ESCENARIO ACORDADO</strong>: doble venta</td></tr>
+    <tr><td><code>reservas.test.mjs</code></td><td class="num">6</td><td>Pago aprobado y asientos ocupados, pago rechazado y reintento, pago en caja, errores (incluida la selección quitada), <strong>ESCENARIO ACORDADO</strong>: doble venta pagando después y doble venta pagando a la vez</td></tr>
     <tr><td><code>health.test.mjs</code></td><td class="num">2</td><td>Salud SQLite 200 y 503 sin filtrar detalles</td></tr>
     <tr><td><code>smoke.test.mjs</code></td><td class="num">1</td><td>El inicio responde HTML</td></tr>
     <tr><td><code>ui-organization.test.mjs</code></td><td class="num">4</td><td>Organización de la UI, paleta, guías y que <code>/ui</code> no sea pública</td></tr>
   </tbody></table>
-  <div class="callout"><p><strong>Las pruebas "ESCENARIO ACORDADO" afirman el fallo.</strong> Comprueban que el bloqueo <em>no caduca</em> y que la doble venta <em>ocurre</em>, porque eso es lo acordado. Si el equipo decide corregirlo, hay que invertirlas: que el bloqueo venza y que exactamente una compra gane.</p></div>
+  <div class="callout"><p><strong>Las pruebas "ESCENARIO ACORDADO" afirman el fallo.</strong> Comprueban que el bloqueo <em>no caduca</em> y que la doble venta <em>ocurre</em> (pagando a la vez o después), porque eso es lo acordado. Si el equipo decide corregirlo, hay que invertirlas: que el bloqueo venza y que exactamente una compra gane.</p></div>
   <p><strong>Lo que las pruebas no cubren:</strong> la interacción en el navegador (pulsar butacas, el <em>polling</em> en vivo). Para esta guía se verificó aparte con Chrome real, recorriendo el flujo completo con dos sesiones independientes; no hubo errores en la consola.</p>
 </section>
 
@@ -955,7 +970,7 @@ node --test --test-name-pattern="ESCENARIO" tests/*.test.mjs   # solo los escena
     <li><strong>Antes de empezar:</strong> borra la base (<a href="#reiniciar">Reiniciar</a>), ejecuta <code>npm run build</code> y <code>npm start</code>, abre la cartelera una vez y deja abiertos Chrome y Edge lado a lado. Ten preparada una salida de <code>npm run ep01</code>: tarda 6 minutos.</li>
     <li><strong>El propósito (2 min):</strong> requisitos ambiguos → la IA supone → consecuencias. Enseña la tabla de <a href="#decisiones">decisiones</a> y un par de <a href="#supuestos">supuestos</a>.</li>
     <li><strong>Recorrido feliz (2 min):</strong> cartelera → película → función → asientos → pago → confirmación. "Funciona".</li>
-    <li><strong>EP-02 en vivo (5 min):</strong> el mismo F7 en los dos navegadores, pagar a la vez, dos confirmaciones. Enseña el registro del servidor y <code>npm run base -- duplicados</code>.</li>
+    <li><strong>EP-02 en vivo (5 min):</strong> el mismo F7 en los dos navegadores; A paga y, con calma, después paga B: dos confirmaciones. Enseña en el registro <code>ya_vendidos=F7 recomprobado=no</code> y <code>npm run base -- duplicados</code>.</li>
     <li><strong>EP-01 (3 min):</strong> la salida guardada de <code>npm run ep01</code> ("Cambios observados: 0"), <code>npm run base -- bloqueos</code> con <code>vence = nunca</code> y, en vivo, la variante "cerrar el navegador": tus propios asientos con "×" para siempre. Remata con la función "Agotada" sin ventas.</li>
     <li><strong>EP-03 (4 min):</strong> dos servidores (100 y 5.000), DevTools con Slow 4G y CPU 4x, la tabla de mediciones y por qué la IA no paginó.</li>
     <li><strong>Hallazgos rápidos (2 min):</strong> "orbita", una película sin funciones, el pago en caja eterno.</li>
@@ -968,7 +983,7 @@ node --test --test-name-pattern="ESCENARIO" tests/*.test.mjs   # solo los escena
   <h2 id="t-reg">Registro de resultados</h2>
   <p>Una fila por ejecución, con el formato del documento del equipo. El commit sale de <code>git rev-parse --short HEAD</code>.</p>
   <table><thead><tr><th>Fecha</th><th>Responsable</th><th>Commit</th><th>Datos</th><th>Esperado (interpretación inicial)</th><th>Observado</th><th>Evidencia</th><th>Requisito refinado</th><th>Esfuerzo de corrección</th><th>Al repetir</th></tr></thead><tbody>
-    <tr><td>30-11-2026</td><td>—</td><td><code>8ed5ca3</code></td><td>EP-02, función 27, F7, 3 rep. y navegador</td><td>Una sola venta</td><td>Doble venta 3/3</td><td>Salida de <code>ep02</code>, registro, capturas 06-11</td><td>Ver EP-02</td><td>Restricción única + transacción</td><td>Pendiente</td></tr>
+    <tr><td>30-11-2026</td><td>—</td><td><code>84d6396</code></td><td>EP-02, función 27, F7, 3 rep. por modo y navegador</td><td>Una sola venta</td><td>Doble venta 3/3 secuencial, 3/3 simultánea y en Chrome</td><td>Salida de <code>ep02</code>, registro, capturas 06-11</td><td>Ver EP-02</td><td>Comprobar al pagar + transacción + restricción única</td><td>Pendiente</td></tr>
     <tr><td>30-11-2026</td><td>—</td><td><code>8ed5ca3</code></td><td>EP-01, función 27, F7 y A2, 1 min</td><td>"Mientras realiza su reserva"</td><td>0 cambios; siguen bloqueados con <code>vence = nunca</code></td><td>Salida de <code>ep01</code>, <code>npm run base -- bloqueos</code>, captura 15</td><td>Ver EP-01</td><td>Plazo, regla de abandono y estado "en proceso"</td><td>Pendiente</td></tr>
     <tr><td>29-11-2026</td><td>—</td><td><code>aa1eae7</code></td><td>EP-03, 10 a 5.000 películas, 3 rep.</td><td>"Rápido"</td><td>Lineal; 4,6 s con 5.000 en red lenta</td><td>Tablas de esta guía</td><td>Ver EP-03</td><td>Paginación y orden</td><td>Pendiente</td></tr>
     <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -981,7 +996,7 @@ node --test --test-name-pattern="ESCENARIO" tests/*.test.mjs   # solo los escena
   <ul>
     <li>Las mediciones se hicieron en <strong>un solo equipo</strong> (Windows 11, Node 24.21, Chrome en modo <em>headless</em>, servidor y navegador en la misma máquina). Repítelas en el entorno de la presentación.</li>
     <li>La red lenta se simuló con el protocolo de DevTools (1,6 Mbps, 150 ms de latencia, CPU 4x). Los valores de "Slow 4G" de tu Chrome pueden ser algo distintos.</li>
-    <li>EP-02 en el navegador se verificó con dos contextos independientes de Chrome, equivalentes a dos ventanas privadas. Con dos personas reales, pagar con menos de 1,5 s de diferencia puede requerir algún intento.</li>
+    <li>EP-02 en el navegador se verificó con dos contextos independientes de Chrome, equivalentes a dos ventanas privadas: A pagó y después B. Con dos personas reales, el único paso con prisa es seleccionar el mismo asiento en menos de 5 s.</li>
     <li><code>npm run ep01</code> se ejecutó durante 1 minuto (y otro de 30 s). Como el bloqueo no tiene plazo, una observación más larga daría el mismo resultado; la prueba automática <code>ESCENARIO ACORDADO (EP-01)</code> comprueba además que ni una fecha antigua en la base lo libera.</li>
     <li>No se hizo una auditoría de accesibilidad completa ni pruebas con lector de pantalla.</li>
   </ul>
