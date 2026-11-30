@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Browser-owned extensions/cache in private QA fixtures are not project source.
     "odd/qa/**/profile/**",
+    "odd/research/**/profile-official/**",
+    "odd/research/**/profile-gallery/**",
   ]),
 ]);
 

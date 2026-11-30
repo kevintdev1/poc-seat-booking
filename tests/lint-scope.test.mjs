@@ -14,11 +14,18 @@ function lint(filename, input) {
 }
 
 test("lint omite solo perfiles generados del navegador de QA privada", () => {
-  const result = lint("odd/qa/fixture/profile/Default/Extensions/example.js", "console.log(;\n");
-  assert.equal(result.status, 0);
-  assert.equal(result.output.length, 1);
-  assert.equal(result.output[0].errorCount, 0);
-  assert.match(result.output[0].messages[0].message, /ignored/u);
+  const profiles = [
+    "odd/qa/fixture/profile/Default/Extensions/example.js",
+    "odd/research/fixture/profile-official/Default/Extensions/example.js",
+    "odd/research/fixture/profile-gallery/Default/Extensions/example.js",
+  ];
+  for (const filename of profiles) {
+    const result = lint(filename, "console.log(;\n");
+    assert.equal(result.status, 0, filename);
+    assert.equal(result.output.length, 1);
+    assert.equal(result.output[0].errorCount, 0);
+    assert.match(result.output[0].messages[0].message, /ignored/u);
+  }
 });
 
 test("lint mantiene las reglas de TypeScript en el código de la aplicación", () => {
