@@ -18,7 +18,10 @@ async function isolatedServer(t, directoryAsDatabase = false) {
     await rm(directory, { recursive: true, force: true });
   });
   server = await startNextServer({
-    env: { CINEMASEAT_DATABASE_PATH: databasePath },
+    env: {
+      CINEMASEAT_EXPERIMENTAL_DATABASE_PATH: databasePath,
+      CINEMASEAT_DATABASE_PATH: databasePath,
+    },
   });
   return { server, directory, databasePath };
 }
@@ -43,7 +46,7 @@ test("GET /api/health conecta SQLite en la ruta configurada y admite consultas r
   for (let request = 0; request < 2; request += 1) {
     await expectHealth(server, 200, { status: "ok", database: "sqlite" }, databasePath);
     assert.equal((await stat(databasePath)).isFile(), true,
-      "La conexión debe crear el archivo SQLite configurado, sin reiniciar la fixture");
+      "La conexión debe crear el archivo SQLite experimental configurado");
   }
 });
 
