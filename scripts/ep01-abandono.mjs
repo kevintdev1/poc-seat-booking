@@ -4,7 +4,7 @@
 // (decisión del equipo), lo esperado es que nada cambie. Funciona contra un servidor en marcha.
 //
 // Uso: node scripts/ep01-abandono.mjs [--url http://localhost:3000] [--funcion ID]
-//        [--asientos F7,F8] [--minutos 6] [--intervalo 30]
+//        [--asientos F7,F8] [--minutos 6] [--intervalo 30] [--liberar]
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { api, clock, findShowtime, seatLabel, seatMap } from "./helpers.mjs";
@@ -16,6 +16,7 @@ const { values } = parseArgs({
     asientos: { type: "string", default: "F7,F8" },
     minutos: { type: "string", default: "6" },
     intervalo: { type: "string", default: "30" },
+    liberar: { type: "boolean", default: false },
   },
 });
 const server = { url: values.url.replace(/\/$/u, "") };
@@ -28,7 +29,12 @@ const log = (message) => console.log(`${now()} ${message}`);
 // Paso 1: A selecciona los asientos pedidos, o los primeros disponibles si no lo están.
 const wanted = values.asientos.split(",");
 const available = (await seatMap(server, showtimeId)).filter((seat) => seat.status === "disponible");
-const chosen = wanted.map((label, index) => available.find((seat) => seatLabel(seat) === label) ?? available[index]);
+const chosen = [];
+for (const label of wanted) {
+  const free = available.filter((seat) => !chosen.includes(seat));
+  // El pedido, si está libre; si no, otro de la misma fila; si no, el primero libre.
+  chosen.push(free.find((seat) => seatLabel(seat) === label) ?? free.find((seat) => seat.row === label[0]) ?? free[0]);
+}
 if (chosen.some((seat) => !seat)) throw new Error("No hay suficientes asientos disponibles. Indica otra función con --funcion.");
 
 let cookieA;
@@ -76,5 +82,11 @@ log(`B intenta seleccionar ${seatLabel(chosen[0])} por la API: HTTP ${holdB.stat
 if (holdB.status === 201) {
   await api(server, `/api/funciones/${showtimeId}/bloqueos`, { method: "DELETE", cookie: holdB.cookie });
   log(`B libera ${seatLabel(chosen[0])} para dejar la función como estaba`);
+}
+if (values.liberar) {
+  await api(server, `/api/funciones/${showtimeId}/bloqueos`, { method: "DELETE", cookie: cookieA });
+  log(`A quita ${labels}: es la única forma de liberarlos`);
+} else {
+  log(`Los asientos de A (${labels}) quedan bloqueados para siempre. Usa --liberar para quitarlos al terminar.`);
 }
 console.log(`\nAsientos observados: ${labels} · función ${showtimeId}`);

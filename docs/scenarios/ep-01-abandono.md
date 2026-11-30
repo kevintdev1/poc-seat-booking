@@ -34,6 +34,7 @@ El código está en `src/server/domain.ts` (`HOLD_NEVER_EXPIRES`) y `src/server/
 npm run build && npm start      # en una terminal: deja el registro del servidor a la vista
 npm run ep01                    # en otra: observa 6 minutos, cada 30 s
 npm run ep01 -- --funcion 27 --asientos F7,F8 --minutos 15 --intervalo 15
+npm run ep01 -- --liberar       # al terminar, quita los asientos de A (si no, quedan bloqueados para siempre)
 ```
 
 La sesión A selecciona F7 y F8, abre la pantalla de pago y abandona. El script consulta cada 30 s cómo ven esos asientos **A** (el usuario original) y **B** (otra persona), y marca `← CAMBIO` si algo cambia. Al final cuenta los cambios, comprueba si A puede retomar el pago y si B puede quedarse con el asiento.
@@ -71,7 +72,7 @@ Con `--minutos 60` el resultado es el mismo: no hay ningún plazo que vencer.
 | Pago en caja | Selecciona, elige "Pago en caja" y confirma; no pagues nunca | El asiento queda ocupado para siempre | H-09 |
 | Pago rechazado | Paga con resultado "Rechazado" y abandona | Queda una reserva `pago_rechazado` y los asientos siguen bloqueados para siempre | H-10 |
 
-**Cómo deshacerlo:** solo quitando los asientos desde la sesión que los bloqueó o borrando la base (`.data/cinemaseat.sqlite`). No existe ningún otro mecanismo.
+**Cómo deshacerlo:** solo quitando los asientos desde la sesión que los bloqueó (`npm run ep01 -- --liberar` lo hace con los suyos) o borrando la base (`.data/cinemaseat.sqlite`). No existe ningún otro mecanismo.
 
 ## Evidencia que hay que guardar
 
