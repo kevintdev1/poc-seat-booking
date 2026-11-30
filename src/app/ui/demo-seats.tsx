@@ -19,7 +19,7 @@ export function SeatMap({ availability, selected, onToggle, onContinue }: SeatMa
     <p>{functionLabel(availability.function)} · {availability.function.availableSeats} asientos disponibles</p>
     <p className="text-muted-foreground">Pulsa una butaca para elegirla o quitarla. La selección es una intención local, no un bloqueo; se valida al pagar.</p>
     <div className="demo-screen" aria-hidden="true" /><p className="text-center text-sm text-muted-foreground">Pantalla</p>
-    <div className="demo-actions text-sm" aria-label="Leyenda de asientos"><span>□ Número: disponible</span><span>✓ Seleccionado</span><span>× Ocupado</span><span>✓ × Seleccionado en conflicto: puedes quitarlo</span></div>
+    <div className="demo-actions demo-seat-legend text-sm" aria-label="Leyenda de asientos"><span className="demo-state-available">□ Disponible</span><span className="demo-state-selected">✓ Seleccionado</span><span className="demo-state-occupied">× Ocupado</span><span className="demo-state-conflict">✓ × En conflicto: puedes quitarlo</span></div>
     <p id="seat-help" className="text-sm text-muted-foreground">Si no cabe, desplaza solo el mapa. Con teclado: enfoca el mapa y usa las flechas para desplazar; Tab recorre las butacas.</p>
     <div className="demo-seat-scroll" role="region" tabIndex={0} aria-label="Mapa de asientos desplazable" aria-describedby="seat-help">
       <div className="demo-seat-rows">{rows.map((row) => <div key={row} className="demo-seat-row" role="group" aria-label={`Fila ${row}`}>
@@ -27,7 +27,7 @@ export function SeatMap({ availability, selected, onToggle, onContinue }: SeatMa
         {availability.seats.filter((seat) => seat.row === row).sort((a, b) => a.number - b.number).map((seat) => {
           const pressed = selected.includes(seat.id);
           const status = seat.occupied ? (pressed ? "seleccionado en conflicto, ocupado; pulsa para quitar" : "ocupado") : pressed ? "seleccionado" : "disponible";
-          return <Button key={seat.id} variant="outline" className={cn("demo-seat", pressed && "demo-seat-selected", seat.occupied && "demo-seat-occupied")} disabled={seat.occupied && !pressed} aria-pressed={pressed} aria-label={`Fila ${seat.row}, asiento ${seat.number}, ${status}, ${seat.kind === "premium" ? "premium" : "estándar"}, ${money(seat.priceCents)}`} onClick={() => onToggle(seat.id)}>
+          return <Button key={seat.id} variant="outline" className={cn("demo-seat", !seat.occupied && !pressed && "demo-state-available", pressed && "demo-seat-selected demo-state-selected", seat.occupied && "demo-seat-occupied demo-state-occupied", pressed && seat.occupied && "demo-state-conflict")} disabled={seat.occupied && !pressed} aria-pressed={pressed} aria-label={`Fila ${seat.row}, asiento ${seat.number}, ${status}, ${seat.kind === "premium" ? "premium" : "estándar"}, ${money(seat.priceCents)}`} onClick={() => onToggle(seat.id)}>
             <span>{pressed ? "✓ " : ""}{seat.occupied ? "× " : ""}{seatName(seat)}<small>{seat.kind === "premium" ? "Premium" : "Estándar"}</small></span>
           </Button>;
         })}
@@ -46,7 +46,7 @@ interface SelectionProps {
 }
 export function Selection({ seats, onRemove }: SelectionProps) {
   return <ul className="demo-stack" aria-label="Asientos elegidos">{seats.map((seat) => <li key={seat.id} className="demo-selection-item">
-    <span><strong>{seatName(seat)}</strong> · {seat.kind === "premium" ? "Premium" : "Estándar"} · {money(seat.priceCents)}{seat.occupied && <span className="text-destructive"> · × Ocupado, en conflicto</span>}</span>
+    <span><strong className={seat.occupied ? "demo-state-conflict" : "demo-state-selected"}>{seat.occupied ? "✓ × " : "✓ "}{seatName(seat)} · {seat.occupied ? "Ocupado, en conflicto" : "Seleccionado"}</strong><span className="block text-sm text-muted-foreground">{seat.kind === "premium" ? "Premium" : "Estándar"} · {money(seat.priceCents)}</span></span>
     {onRemove && <Button variant="outline" onClick={() => onRemove(seat.id)} aria-label={`Quitar asiento ${seatName(seat)}`}>Quitar</Button>}
   </li>)}</ul>;
 }

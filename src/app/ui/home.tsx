@@ -52,11 +52,11 @@ export default function Home() {
             </section>
             <section id="proyecto" tabIndex={-1} aria-labelledby="proyecto-title" className="flex min-w-0 gap-4 rounded-md border border-border bg-card p-6">
               <Ticket className="size-8 shrink-0 text-primary" aria-hidden="true" />
-              <div><h2 id="proyecto-title" className="text-lg font-bold">El cine, paso a paso.</h2><p className="mt-2 max-w-3xl text-muted-foreground">Películas e identidades ficticias. Pagos digitales y en caja simulados, sin dinero real. Elegir asientos no los bloquea: su disponibilidad se valida al confirmar.</p></div>
+              <div><h2 id="proyecto-title" className="text-lg font-bold">El cine, paso a paso.</h2><p className="mt-2 max-w-3xl text-muted-foreground">Películas reales e historias ficticias de la primera POC. Funciones, precios e identidades de demostración. Pagos digitales y en caja simulados, sin dinero real. Elegir asientos no los bloquea: su disponibilidad se valida al confirmar.</p></div>
             </section>
           </>
         )}
-        <footer className="mt-8 border-t border-border py-6 text-sm text-muted-foreground">CinemaSeat · Un proyecto para aprender construyendo. Solo datos ficticios.</footer>
+        <footer className="mt-8 border-t border-border py-6 text-sm text-muted-foreground">CinemaSeat · Un proyecto para aprender construyendo. Funciones y pagos de demostración.</footer>
       </main>
     </div>
   );

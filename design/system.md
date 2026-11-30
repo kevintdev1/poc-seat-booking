@@ -10,11 +10,11 @@
 
 ## Referencia y decisiones
 
-Referencia de inspiración: [Multicines Ecuador](https://www.multicines.com.ec). Se reutilizan patrones generales de interfaz de cine, no logotipos, carteles, capturas ni activos de terceros. Los ejemplos de funciones, asientos y pagos son demostraciones locales, no evidencia de funcionalidad del producto.
+Referencia de inspiración: [Multicines Ecuador](https://www.multicines.com.ec). Se reutilizan patrones generales de interfaz de cine; la regla por defecto prohíbe logotipos, carteles, capturas y activos de terceros. La [actualización local de catálogo](../docs/decisions/catalogo-real-ux.md) tiene una única excepción humana: diez archivos locales de carteles reales con fuente identificada, sin marcas/logotipos ni afirmación de licencia de redistribución. La [fuente documentada](../docs/sources/cartelera-multicines.md) distingue ocho títulos corroborados en Scala oficial y diez en CineYa CCI al 29 de noviembre de 2026; no prueba vigencia posterior ni cartelera oficial completa, y no se autoriza publicar la demo. Los ejemplos de funciones, asientos y pagos son demostraciones locales, no evidencia de funcionalidad del producto.
 
 El CSS observado aporta `hsla(41,97%,54%,1)` → `#FBB318` y `hsla(220,15%,7%,1)` → `#0F1115`. Un token legado `primary-hex` púrpura no se toma como identidad principal. Las referencias a Montserrat e Inter no son consistentes; esta propuesta usa exclusivamente fuentes del sistema. Los radios de búsqueda de 8 px y modal de 16 px inspiran la escala, no prueban todos los controles del sitio.
 
-Las fechas y horarios de la guía adaptan esas capturas: día activo ámbar, horarios sin seleccionar con borde ámbar y texto blanco. Las insignias se adaptan a `--info` (muestra), sin incorporar el rosa comercial ni funciones de preventa. No se reproduce el fondo de cartel, el resplandor ni la navegación multicine. Todo lo no observado es una decisión local propuesta: paleta auxiliar, tipografía, estados y componentes. No se copian logotipos, carteles, textos comerciales ni activos. Los carteles SVG y títulos ficticios son originales de demostración. La firma visual es una franja de pantalla y un mapa de butacas inequívoco; el ámbar señala la acción, no decora toda la página.
+Las fechas y horarios de la guía adaptan esas capturas: día activo ámbar, horarios sin seleccionar con borde ámbar y texto blanco. Las insignias se adaptan a `--info` (muestra), sin incorporar el rosa comercial ni funciones de preventa. No se reproduce el fondo de cartel, el resplandor ni la navegación multicine. Todo lo no observado es una decisión local propuesta: paleta auxiliar, tipografía, estados y componentes. En el tablero original no se copian logotipos, carteles, textos comerciales ni activos: sus carteles SVG y títulos ficticios son originales de demostración. Esa referencia histórica no representa el catálogo ampliado de la aplicación; la excepción de carteles reales no exige reescribir el tablero ni sincronizar automáticamente la guía con el CSS. La firma visual es una franja de pantalla y un mapa de butacas inequívoco; el ámbar señala la acción, no decora toda la página.
 
 ## Tokens de color
 
@@ -81,10 +81,12 @@ Todas las medidas siguientes son propuestas locales. Los tableros comparten esto
 
 ## Reglas de componentes
 
+En la aplicación, disponible usa verde (`--success`), seleccionado ámbar (`--primary`) y ocupado peligro (`--danger`), coherentes en mapa, leyenda, resumen y mensajes de estado. Siempre acompañar el color de texto, icono o semántica ARIA; ocupado no se puede seleccionar y una selección en conflicto debe poder retirarse. Se conservan los valores exactos de paleta, fuentes y tokens anteriores; no se recolorea automáticamente el tablero original.
+
 | Componente / futuro shadcn | Contrato visual y de interacción |
 | --- | --- |
 | Button | Primario ámbar con texto oscuro; secundario con borde. Deshabilitado con etiqueta y atributo `disabled`, fondo elevado, texto atenuado y borde discontinuo; esta variante prevalece sobre el primario ámbar, no solo cambia el cursor. Foco púrpura separado de selección. |
-| Card | Paneles con superficie, borde y radio mediano. En catálogo, cartel original 2:3 con título y metadatos debajo sobre el fondo, sin tarjeta pesada; SVG decorativo junto a título equivalente. |
+| Card | Paneles con superficie, borde y radio mediano. En el tablero, cartel original 2:3 con título y metadatos debajo sobre el fondo, sin tarjeta pesada; SVG decorativo junto a título equivalente. En la aplicación ampliada, cartel real solo bajo la excepción local y con alternativa accesible si falla. |
 | Tabs | Reservar el patrón ARIA de pestañas para paneles con navegación de flechas. La muestra usa botones `aria-pressed` para fechas y funciones, no pestañas falsas. |
 | Input / Select | Etiqueta persistente, ayuda visible y objetivo de 44 px. Error textual asociado al campo al implementar. |
 | Dialog | Título y descripción; foco al abrir, Escape para cerrar, devolver foco al disparador. No confirmar reservas reales. |
@@ -116,7 +118,7 @@ En la aplicación, mapear los colores a variables semánticas shadcn (`backgroun
 
 ## Límites y siguiente paso
 
-La guía no define tarifas, duración de bloqueos (TTL), límite de selección, exclusividad, conservación de selección, transición a ocupado, modalidades definitivas de pago ni actualización en tiempo real. Esas decisiones siguen pendientes según el PRD. Fecha, horario y asientos son datos locales ficticios; cambiar la función no demuestra disponibilidad de servidor. El diálogo explica el siguiente paso, no ejecuta el pago ni emite entradas.
+El tablero de referencia no define tarifas, duración de bloqueos (TTL), límite de selección, exclusividad, conservación de selección, transición a ocupado, modalidades definitivas de pago ni actualización en tiempo real. Para la aplicación rigen el [PRD](../docs/PRD.md), la [primera POC](../docs/decisions/primera-poc.md) y la actualización acordada: selección sin bloqueo/TTL, confirmación atómica y disponibilidad SSE. La actualización añade modal anterior al POST con perfil ficticio solo frontend, función/asientos/total; cancelar no envía ni escribe, el botón final envía y solo el servidor confirma. Su verificación integrada sigue pendiente. Fecha, horario y asientos son datos locales ficticios; cambiar la función no demuestra disponibilidad de servidor. El diálogo explica el siguiente paso, no ejecuta el pago ni emite entradas.
 
 - [ ] Validar dirección visual, legibilidad y nombres con el equipo.
 - [ ] Revisar los componentes que se incorporen en móvil/escritorio, teclado y texto ampliado, registrando evidencia del equipo.

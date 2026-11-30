@@ -27,13 +27,14 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 ## REGLAS CRÍTICAS — NO NEGOCIABLES
 
 ### Alcance y React
-- La [primera POC](../../../docs/decisions/primera-poc.md) autoriza «Comenzar demostración», Usuario A/B visible, cartelera, funciones, asientos, resumen, pago digital/caja simulado y confirmación. Solo datos ficticios, sin login ni pagos reales; no amplíes RF/RNF y reporta las comprobaciones aplicables sin extrapolar su cobertura.
+- La [primera POC](../../../docs/decisions/primera-poc.md) autoriza «Comenzar demostración», Usuario A/B visible, cartelera, funciones, asientos, resumen, pago digital/caja simulado y confirmación. Usuarios, salas, funciones y precios ficticios, sin login ni pagos reales; la [actualización de catálogo y UX](../../../docs/decisions/catalogo-real-ux.md) autoriza diez películas reales con metadatos de fuente pública y conserva las tres ficticias originales como catálogo secundario. No amplíes RF/RNF y reporta las comprobaciones aplicables sin extrapolar la evidencia histórica de primera POC a la actualización.
 - Cada pestaña conserva identidad y selección independientes, con servidor/SQLite compartido. Mantén intención al navegar/pagar sin bloqueo ni TTL; presenta conflicto, fallo de pago y desconexión SSE, permitiendo corregir/reintentar según el contrato.
 - Usa Server Components por defecto; añade `"use client"` solo para interacción o APIs del navegador.
 - React Compiler no está configurado. No copies la prohibición de memoización de Prowler ni la presentes como regla lint local.
 - Prefiere imports nombrados en código propio; conserva las convenciones generadas de shadcn sin refactorizarlas por estilo.
 
 ### Estilos y componentes
+- Mantén la prohibición de recursos de terceros salvo la excepción humana para diez archivos locales de carteles reales con fuente identificada en esta demo local. No añadas marcas/logotipos ni otros activos externos; atribución no implica licencia de redistribución. La [fuente documentada](../../../docs/sources/cartelera-multicines.md) distingue ocho títulos oficiales Scala y diez en CineYa CCI al 29 de noviembre de 2026; los dos solo secundarios mantienen clasificación «No verificada», sin afirmar vigencia posterior ni cartelera oficial completa; conserva alternativa accesible ante fallo de imagen.
 - Conserva variantes, atributos y accesibilidad de las primitivas. No regeneres componentes ni cambies dependencias para moverlos.
 - [globals.css](globals.css) aplica la paleta oscura y fuentes de sistema de la [guía visual](../../../design/system.md) a las variables shadcn. Conserva imports, aliases `@theme inline`, bloques `:root`/`.dark` y estilos base; no inventes otra paleta. Los roles auxiliares reutilizan los colores existentes.
 - Las primitivas importan `cn` del paquete instalado; [lib/utils.ts](lib/utils.ts) lo reexporta para el alias de shadcn. No dupliques la implementación.
