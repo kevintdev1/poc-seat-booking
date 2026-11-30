@@ -3,38 +3,72 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { cinemaFixture } from "./helpers/cinema-server.mjs";
 
-const originalIds = new Set(["orbita-de-papel", "el-faro-azul", "ultimo-tranvia"]);
-
-test("CinemaSeat: cargas de catálogo repetidas y reinicio no duplican ni reinician ocupación nueva", { timeout: 60_000 }, async (t) => {
+// El laboratorio reemplaza el contrato anterior de 13 películas/52 funciones.
+test("S2/S5/S6: 10/50 reales únicas, todas las funciones, escenarios separados y sin paginación", { timeout: 120_000 }, async (t) => {
   const fixture = await cinemaFixture(t);
-  const catalogs = await Promise.all([1, 2, 3].map(() => fixture.json("")));
-  for (const catalog of catalogs) {
-    assert.deepEqual(catalog, catalogs[0]);
-    assert.equal(catalog.movies.length, 13);
-    assert.equal(new Set(catalog.movies.map((movie) => movie.id)).size, 13);
-    assert.equal(catalog.functions.length, 52);
-    assert.equal(new Set(catalog.functions.map((f) => f.id)).size, 52);
+  const idsByScenario = [];
+  for (const scenario of ["stuck", "race", "catalog"]) {
+    let small;
+    for (const size of [10, 50]) {
+      const query = `?scenario=${scenario}&catalogSize=${size}`;
+      const catalog = await fixture.json(query);
+      assert.deepEqual(Object.keys(catalog).sort(), ["catalogSize", "functions", "movies", "scenario"]);
+      assert.equal(catalog.scenario, scenario);
+      assert.equal(catalog.catalogSize, size);
+      assert.equal(catalog.movies.length, size);
+      assert.equal(new Set(catalog.movies.map((m) => m.id)).size, size);
+      assert.equal(new Set(catalog.movies.map((m) => m.title)).size, size);
+      assert.ok(!catalog.movies.some((m) => ["orbita-de-papel", "el-faro-azul", "ultimo-tranvia"].includes(m.id)));
+      assert.equal(new Set(catalog.functions.map((f) => f.id)).size, catalog.functions.length);
+      assert.ok(catalog.functions.every((f) => f.scenario === scenario && catalog.movies.some((m) => m.id === f.movieId)));
+      for (const movie of catalog.movies) {
+        assert.ok(catalog.functions.some((f) => f.movieId === movie.id));
+        assert.ok(movie.title.trim().length > 0);
+        assert.ok(Number.isInteger(movie.durationMinutes) && movie.durationMinutes > 0);
+        assert.equal(new URL(movie.sourceUrl).protocol, "https:");
+      }
+      for (const f of catalog.functions) {
+        assert.match(f.date, /^2030-06-(15|16)$/);
+        assert.match(f.time, /^(?:[01]\d|2[0-3]):[0-5]\d$/);
+        assert.equal(f.currency, "USD");
+        const detail = await fixture.json(`/functions/${f.id}`);
+        assert.deepEqual(detail.function, f);
+        assert.equal(detail.seats.length, 36);
+        assert.equal(new Set(detail.seats.map((s) => s.id)).size, 36);
+        assert.deepEqual(new Set(detail.seats.map((s) => s.kind)), new Set(["standard", "premium"]));
+        for (const seat of detail.seats) {
+          assert.equal(seat.priceCents, f.basePriceCents + (seat.kind === "premium" ? 300 : 0));
+          assert.equal(seat.confirmationCount, 0);
+          assert.equal(seat.selected, false);
+          assert.equal(seat.blocked, false);
+          assert.equal(seat.ownedByCurrentFlow, false);
+          assert.equal(seat.selectedBy, null);
+        }
+      }
+      assert.deepEqual(await fixture.json(query), catalog);
+      if (size === 10) small = catalog;
+      else {
+        assert.deepEqual(catalog.movies.slice(0, 10), small.movies);
+        for (const f of small.functions) assert.ok(catalog.functions.some((other) => other.id === f.id));
+        idsByScenario.push(new Set(catalog.functions.map((f) => f.id)));
+      }
+    }
   }
-  const newFunction = catalogs[0].functions.find((f) => !originalIds.has(f.movieId));
-  assert.ok(newFunction);
-  const path = `/functions/${newFunction.id}`;
-  const initial = await fixture.json(path);
-  assert.equal(initial.revision, 0);
-  assert.equal(initial.seats.length, 36);
-  const request = {
-    requestId: randomUUID(), user: "B", functionId: newFunction.id,
-    seatIds: [initial.seats[0].id], paymentMethod: "cash", paymentResult: "success",
-  };
-  const purchase = await fixture.json("/purchases", 201, request);
+  for (let i = 0; i < idsByScenario.length; i++) for (let j = i + 1; j < idsByScenario.length; j++) {
+    assert.ok([...idsByScenario[i]].every((id) => !idsByScenario[j].has(id)));
+  }
+  const catalog = await fixture.json("?scenario=catalog&catalogSize=50");
+  const id = catalog.functions[0].id;
+  const path = `/functions/${id}`;
+  const detail = await fixture.json(path);
+  const body = { requestId: randomUUID(), flowId: randomUUID(), user: "B", functionId: id, seatIds: detail.seats.map((s) => s.id), paymentMethod: "cash", paymentResult: "success" };
+  const receipt = await fixture.json("/purchases", 201, body);
+  assert.equal(receipt.seats.length, 36);
   const after = await fixture.json(path);
-  assert.equal(after.revision, 1);
-  assert.equal(after.function.availableSeats, 35);
-  assert.equal(after.seats.filter((seat) => seat.occupied).length, 1);
-  const expected = await fixture.json("");
-  for (let repeat = 0; repeat < 3; repeat += 1) assert.deepEqual(await fixture.json(""), expected);
+  assert.equal(after.function.availableSeats, 0);
+  const beforeRestart = await fixture.json("?scenario=catalog&catalogSize=50");
   await fixture.restart();
-  assert.deepEqual(await fixture.json(""), expected);
+  assert.deepEqual(await fixture.json("?scenario=catalog&catalogSize=50"), beforeRestart);
   assert.deepEqual(await fixture.json(path), after);
-  assert.deepEqual(await fixture.json("/purchases", 201, request), purchase);
-  assert.deepEqual(await fixture.json(path), after);
+  assert.deepEqual(await fixture.json("/purchases", 201, body), receipt);
 });

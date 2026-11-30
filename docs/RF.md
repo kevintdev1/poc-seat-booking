@@ -1,5 +1,17 @@
 # Requisitos Funcionales
 
+> **Laboratorio local, no producción; solo `feature/poc-mario`.** La [decisión experimental](decisions/laboratorio-experimental.md) autoriza estas excepciones didácticas. Se conservan IDs y el salto RF-018 → RF-021; no existen RF-019/020. Los enunciados históricos siguientes se leen con esta tabla, no como garantías universales.
+
+| Requisito/regla afectado | Aplicación explícita por escenario |
+| --- | --- |
+| RF-001–004 | Elegir escenario 1/2/3 y tamaño 10/50 antes de A/B. Solo películas reales; sin ficticias ni sección Primera POC. Caso 3 lista todas las tarjetas, sin paginación/virtualización/scroll infinito. [Fuentes estáticas de 50 entregadas](sources/catalogo-experimental-50.md); correspondencia integrada pendiente, no cartelera actual. |
+| RF-008, RF-013 | Caso 2 no recibe SSE/polling/refresco automático durante la compra; conserva estado obsoleto para enseñar la carrera. Consulta explícita posterior permite observar ambos éxitos. Fuera de carrera se mantiene disponibilidad por SSE. |
+| RF-011/012/014/018 | Caso 1 persiste selección en servidor: durante el recorrido activo el dueño puede operar. Al abandonar (inicio/cierre), nueva visita con otro flowId UUID solo en memoria: bloqueo también para el antiguo A y para B, sin quitar/retomar/pagar, expiración, liberación automática ni recuperación. **RF-014 deja de garantizar disponibilidad al dueño tras abandono**, deliberadamente. |
+| RF-015/021/027, RN-002/004/006 | Caso 2 valida sin bloquear mientras libre y finaliza confiando en esa validación, sin volver a comprobar exclusividad: A/B pueden obtener 201/201 del mismo asiento/función. Se exceptúa RN-002 al finalizar; ambos recibos y contador se conservan. Solo pago simulado exitoso confirma. Otros escenarios no permiten doble asignación. |
+| RF-016/017/022–026, RN-001/003/005 | Se mantienen total/precios servidor, resumen/modal previo con perfil ficticio local, errores sanitizados, entradas exactas y pagos digital/caja simulados. Perfil no enviado ni persistido. Reenvío idéntico con mismo UUID sigue idempotente; no se enseña duplicación por doble clic. |
+
+Funciones con IDs aislados por caso; servidor deriva escenario de la función. [Tutorial y controles negativos](scenarios/laboratorio-experimental.md), implementación y verificación nuevas pendientes; los textos históricos no prueban cumplimiento experimental.
+
 ## Cartelera y películas
 
 - **RF-001:** El sistema debe mostrar las películas disponibles en cartelera.

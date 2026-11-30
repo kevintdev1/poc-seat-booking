@@ -13,7 +13,11 @@ export async function cinemaFixture(t, unavailable = false) {
     await rm(directory, { recursive: true, force: true });
   });
   const start = async () => {
-    server = await startNextServer({ env: { CINEMASEAT_DATABASE_PATH: databasePath } });
+    server = await startNextServer({ env: {
+      CINEMASEAT_EXPERIMENTAL_DATABASE_PATH: databasePath,
+      // El build histórico también queda aislado durante RED; jamás usa .data.
+      CINEMASEAT_DATABASE_PATH: databasePath,
+    } });
   };
   await start();
   return {
@@ -43,9 +47,9 @@ export async function cinemaFixture(t, unavailable = false) {
   };
 }
 
-export async function availabilityStream(fixture, id) {
+export async function availabilityStream(fixture, id, query = "") {
   const abort = new AbortController();
-  const response = await fetch(`${fixture.server.url}/api/cinema/functions/${id}/events`, {
+  const response = await fetch(`${fixture.server.url}/api/cinema/functions/${id}/events${query}`, {
     signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15_000)]),
   });
   assert.equal(response.status, 200);

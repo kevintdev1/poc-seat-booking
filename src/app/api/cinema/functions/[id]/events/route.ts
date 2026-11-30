@@ -1,4 +1,5 @@
-import { readAvailability } from "@/server/cinema";
+import { readExperimentalAvailability } from "@/server/experimental-cinema";
+import { fail, flowContext } from "@/server/experimental-input";
 import type { CinemaEventName, CinemaEventPayloads } from "../../../contracts";
 import { cinemaError, type CinemaRouteContext } from "../../../http";
 
@@ -8,7 +9,10 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: CinemaRouteContext): Promise<Response> {
   try {
     const { id } = await context.params;
-    const initial = readAvailability(id);
+    const viewer = flowContext(new URL(request.url).searchParams);
+    const initial = readExperimentalAvailability(id, viewer);
+    // Carrera deliberada: nunca se abre SSE para estas funciones.
+    if (initial.function.scenario === "race") fail("conflict");
     const encoder = new TextEncoder();
     let dispose = () => {};
     const stream = new ReadableStream<Uint8Array>({
@@ -38,7 +42,7 @@ export async function GET(request: Request, context: CinemaRouteContext): Promis
         timer = setInterval(() => {
           if (stopped || (controller.desiredSize ?? 0) <= 0) return;
           try {
-            const snapshot = readAvailability(id);
+            const snapshot = readExperimentalAvailability(id, viewer);
             if (snapshot.revision !== revision) {
               send("availability", snapshot);
               revision = snapshot.revision;
