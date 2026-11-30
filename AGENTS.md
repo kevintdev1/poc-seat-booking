@@ -1,5 +1,7 @@
 # Guía del repositorio
 
+> **LABORATORIO LOCAL, NO PRODUCCIÓN.** Solo `feature/poc-mario`: [decisión experimental vigente](docs/decisions/laboratorio-experimental.md) y [tutorial](docs/scenarios/laboratorio-experimental.md) prevalecen sobre garantías históricas incompatibles. Defectos autorizados y RF/RNF modificados expresamente; rama corregida posterior, fuera de alcance. No crearla ni publicar ahora.
+
 ## Cómo usar esta guía
 
 - Esta guía raíz contiene las normas comunes. Lee el [README](README.md) para conocer el propósito y acuerda cualquier diferencia con el [PRD](docs/PRD.md) antes de cambiar el alcance.
@@ -69,11 +71,15 @@ No todo fallo es deliberado. Antes de reproducir, documentar o corregir un escen
 | [design/system.md](design/system.md) | Guía visual propuesta: colores, tipografía, componentes y accesibilidad |
 | [design/visual-guide/01-componentes.html](design/visual-guide/01-componentes.html) | Muestra visual interactiva; no aplicación ni reservas reales |
 
-La primera POC autoriza UI, API, persistencia y pruebas de los RF/RNF: cartelera, funciones, asientos, resumen, pago digital/caja simulado y confirmación, con Usuario A/B sin login. Este acuerdo sustituye el límite de bienvenida mínima según `docs/decisions/primera-poc.md`. El recorrido está implementado; para cada cambio, comprueba los requisitos afectados y reporta evidencia y límites, sin deducir cumplimiento RNF de la arquitectura. Usuarios, salas, funciones y precios ficticios; se conservan las tres películas ficticias originales. La [actualización de catálogo y UX](docs/decisions/catalogo-real-ux.md) autoriza añadir diez películas reales con metadatos de fuente pública, sin sustituir IDs ni reservas históricas. La [fuente documentada](docs/sources/cartelera-multicines.md) distingue ocho títulos corroborados en Scala oficial y diez en CineYa CCI al 29 de noviembre de 2026; no extrapoles vigencia posterior ni respaldo oficial para los dos restantes. La verificación integrada sigue pendiente. Sin pagos reales ni fallos didácticos deliberados. Selección local sin exclusividad, bloqueo temporal, TTL o limpieza por abandono; validar y confirmar todos los asientos atómicamente al pagar, con conflicto explícito y disponibilidad por SSE.
+El laboratorio autoriza tres casos con funciones de IDs distintos: 1) selección persistida que tras abandono bloquea A/B incluido dueño anterior, sin TTL/liberación/recuperación; dueño activo sí opera, nueva visita usa flowId UUID solo en memoria; 2) validar sin bloqueo antes de confirmar, confiar en validación obsoleta al finalizar y conservar dos éxitos/recibos/contador del mismo asiento, sin SSE/polling en carrera; 3) todas las tarjetas 10/50 sin paginación/virtualización/infinite scroll, medición real sin fabricar lentitud ni garantizar que 50 sea lento. Elegir escenario/tamaño antes de A/B. Fuera de carrera no hay doble asignación; mantener mismo requestId/cuerpo idempotente, precios servidor, entradas exactas y errores sanitizados.
 
-`src/app/ui` conserva UI, documento y tema CinemaSeat; `app/page.tsx` y `app/layout.tsx` delegan las entradas obligatorias. Se conservan `/` y `/api/health`, sin ruta pública `/ui`; la API de dominio sigue el contrato acordado. Reutiliza tokens y primitivas; los ejemplos de `design/` siguen siendo referencia. No añadas autenticación real, marcas ni recursos de terceros, salvo la excepción humana acotada a diez archivos locales de carteles reales de la actualización, con fuente identificada para la demo local. No incluye logotipos, otros activos externos ni afirmación de licencia de redistribución; no autoriza publicación.
+Base experimental nueva `.data/cinemaseat-experimental.sqlite`, entorno confiable solo servidor `CINEMASEAT_EXPERIMENTAL_DATABASE_PATH`. No usar/reiniciar/borrar base normal `.data/cinemaseat.sqlite` ni bases ajenas; no rutas HTTP ni reset/liberación públicos. Integración inicializará únicamente su base propia tras comprobar aislamiento; esta entrega no acredita que ya ocurrió.
 
-Los escenarios se documentarán en `docs/scenarios/`; las decisiones de primera POC ya están en `docs/decisions/primera-poc.md`.
+Solo títulos reales distintos (10/50), sin tres ficticias ni sección Primera POC. Las [fuentes de diez](docs/sources/cartelera-multicines.md) no prueban vigencia posterior; [ampliación estática de 50 entregada](docs/sources/catalogo-experimental-50.md): diez previos más cuarenta históricos secundarios, clasificación «No verificada»; correspondencia integrada pendiente, no cartelera actual de Multicines. Excepción local a recursos externos: carteles reales atribuidos para este catálogo, sin logos ni otros activos, licencia de redistribución o publicación.
+
+`src/app/ui` conserva marca, paleta/tokens/primitivas y modal previo con perfil ficticio solo frontend, no enviado ni persistido. Sin auth/pago reales. Entradas delegadas `app/page.tsx`/`layout.tsx`, `/` y `/api/health` conservados, sin ruta pública `/ui`. [Contrato experimental cerrado](src/app/api/cinema/experimental-contracts.ts): no ampliar campos/rutas fuera del acuerdo.
+
+[Primera POC](docs/decisions/primera-poc.md) y [catálogo/UX](docs/decisions/catalogo-real-ux.md) son referencias históricas, no garantías actuales. Pruebas/QA/medición/inicialización nuevas pendientes: no presentar 30/30 anteriores como aprobación experimental.
 
 La base instalada usa Next.js 16.4.6 App Router, React/React DOM 19.3.0, TypeScript 5.9.3 y Tailwind CSS 4.3.3 mediante `@tailwindcss/turbopack`. shadcn 4.23.1 incorpora 11 primitivas elegidas en 12 archivos (incluido `toggle`, requerido por `toggle-group`), con estilo `radix-nova`; no son pantallas de producto. SQLite usa el módulo integrado `node:sqlite` de Node.js 24, sin ORM. Las versiones y límites están en el [PRD](docs/PRD.md#9-stack-tecnológico-acordado); el despliegue sigue pendiente.
 
@@ -83,7 +89,7 @@ Next.js necesita su propio proceso servidor, sin Express separado. SQLite se usa
 
 ## Desarrollo
 
-La aplicación incluye el recorrido autorizado de primera POC. Revalida los comportamientos afectados al modificarla y distingue pruebas automatizadas de revisión en navegador. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
+La rama actual desarrolla el laboratorio autorizado; la implementación integrada sigue pendiente de verificación. Revalida los comportamientos afectados al modificarla y distingue pruebas automatizadas de revisión en navegador. Requiere Node.js `^24.21.0` y npm `>=11 <12`. El [inicio rápido](README.md#base-técnica-inicio-rápido) explica ejecución, configuración por entorno del proceso y salud SQLite; no exige archivo de entorno. Para documentación, comprueba enlaces, rutas y coherencia.
 
 | Comando desde la raíz | Finalidad |
 | --- | --- |

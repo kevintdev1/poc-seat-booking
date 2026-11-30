@@ -23,7 +23,7 @@ Lee la skill completa ANTES de la acción.
 ### Handlers y entradas
 - Mantén adaptadores HTTP delgados; el acceso a datos pertenece a `src/server`, no al handler ni a la UI.
 - Valida entradas no confiables en el servidor. No aceptes rutas de SQLite ni configuración privada desde parámetros HTTP.
-- La [primera POC](../../../docs/decisions/primera-poc.md) autoriza catálogo, disponibilidad, compras simuladas y SSE según su contrato. No inventes autenticación, permisos, pagos reales, bloqueo temporal ni TTL. Usuario A/B es identidad demo; `server-only` no sustituye autorización.
+- El [laboratorio vigente](../../../docs/decisions/laboratorio-experimental.md), no producción y solo `feature/poc-mario`, autoriza selección persistida sin TTL y carrera acotada a funciones distintas. Servidor deriva caso de función; no desactivar invariantes por parámetro cliente. No inventes autenticación, permisos ni pagos reales. Usuario A/B es identidad demo; `server-only` no sustituye autorización.
 
 ### Runtime y errores
 - SQLite requiere runtime `nodejs`, nunca Edge ni exportación estática.
@@ -73,7 +73,7 @@ Con un servidor iniciado, consulta `GET /api/health`. Las pruebas requieren el b
 
 ## CONTRATOS HTTP
 
-Conserva la ruta técnica [health/route.ts](health/route.ts) y su contrato siguiente. Las rutas de catálogo, detalle, compras y eventos bajo `/api/cinema` están autorizadas por la [decisión de primera POC](../../../docs/decisions/primera-poc.md); no alteres estados, cuerpos o semántica acordados ni declares su integración verificada sin pruebas.
+Conserva la ruta técnica [health/route.ts](health/route.ts) y su contrato siguiente. El [contrato experimental cerrado](cinema/experimental-contracts.ts) sustituye el histórico solo en esta rama: GET catálogo con scenario/catalogSize; GET detalle con user/flowId; POST selections y validate (user, flowId, functionId, seatIds), validate devuelve validationId; purchases conserva seis campos más flowId y validationId obligatorio para carrera. SSE solo fuera de carrera, race devuelve 409 JSON; sin polling durante compra de carrera. No aceptar perfil dummy, precios o rutas SQLite por HTTP. Conservar idempotencia mismo UUID/cuerpo, errores seguros y precios servidor; solo funciones race confían en validación previa para doble éxito/recibos/contador. No reset público. Integración y pruebas nuevas pendientes, sin reutilizar aprobación histórica.
 
 | Resultado | Estado | JSON |
 | --- | --- | --- |

@@ -160,6 +160,6 @@ Validación focalizada: `node odd/research/experimental/validate.mjs` (helper lo
 
 ## Uso autorizado y exclusiones
 
-La autorización humana permite referencias y carteles reales locales para esta demostración educativa. Que la fuente sea pública **no acredita licencia de redistribución**, uso comercial ni publicación. Antes de publicar o distribuir, revisar derechos o sustituir por material autorizado. No se incorporan recursos adicionales de marca.
+La persona responsable confirmó explícitamente que tiene autorización para incluir los 50 carteles en la publicación pública de esta rama educativa. Se conserva su procedencia; esa confirmación no incorpora al repositorio una licencia de los titulares ni convierte las fuentes públicas en una licencia de explotación comercial. Otros usos o redistribuciones requieren revisar sus permisos. La aplicación sigue siendo un laboratorio local, no un despliegue de producción. No se incorporan recursos adicionales de marca.
 
 Las fechas, funciones, salas, tarifas y pagos de CinemaSeat siguen siendo datos de demostración y no ofertas de los sitios citados. Esta entrega únicamente aporta datos estáticos y assets; no inicializa ni modifica bases de datos. La comparación de 10/50 debe usar métricas reales sin timers artificiales, throttling ni promesas de lentitud.

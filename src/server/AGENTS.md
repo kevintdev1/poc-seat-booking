@@ -28,11 +28,12 @@ Lee la skill completa ANTES de la acción.
 ### Ciclo de conexión
 - Resuelve la configuración al invocar la función, no al importar ni durante el build.
 - Rechaza configuración vacía. Abre bajo demanda y cierra en `finally`, también si falla la consulta.
-- La salud ejecuta `SELECT 1`; no debe confundirse con validación del dominio. La [primera POC](../../docs/decisions/primera-poc.md) autoriza esquema, datos iniciales ficticios y reservas confirmadas bajo demanda, nunca durante imports/build.
+- La salud ejecuta `SELECT 1`; no debe confundirse con validación del dominio. El [laboratorio vigente](../../docs/decisions/laboratorio-experimental.md) autoriza esquema propio y catálogo solo real bajo demanda, nunca durante imports/build; no cargar semillas ficticias ni trasladar reservas históricas.
 - La ruta SQLite es dato runtime, no asset: conserva la anotación de trazado de Turbopack mientras corresponda a esa llamada. No amplíes exclusiones para ocultar errores.
 
 ### Datos, errores y cambios
-- Implementa únicamente la integridad acordada: disponibilidad, reserva completa, clave de solicitud y revisión en una transacción; restricciones únicas, conflicto sin reserva parcial y repetición idéntica segura. Sin bloqueo temporal, TTL ni limpieza por abandono; no añadas migraciones, borrados, WAL o políticas implícitas.
+- **Solo laboratorio local `feature/poc-mario`, no producción:** caso 1 persiste selección/bloqueo; dueño activo opera, nueva visita con otro flowId no recupera selección y bloquea A/B incluido dueño anterior. Sin TTL, limpieza, unload/beacon obligatorio ni recuperación pendiente.
+- Caso 2 valida disponibilidad sin bloqueo y finaliza confiando en validación anterior sin revalidar exclusividad, únicamente funciones race; conservar ambos recibos y contador. Derivar caso desde función con IDs aislados. Fuera de carrera mantener exclusividad/conflicto sin reserva parcial. Preservar clave UUID idempotente, entradas exactas, pertenencia de validación a usuario/recorrido/función y pago fallido sin confirmación. Sin migraciones/borrados/WAL implícitos.
 - Parametriza los valores SQL; no interpolar entradas externas. Calcula precios/totales desde datos del servidor, no desde importes del cliente.
 - No conviertas excepciones en respuestas HTTP aquí: el [adaptador API](../app/api/AGENTS.md) decide estado y cuerpo genérico.
 - No registres secretos, rutas privadas o datos personales en mensajes públicos. No añadas archivos de entorno por eludir una denegación de permisos.
@@ -44,14 +45,14 @@ Lee la skill completa ANTES de la acción.
 | Comprobar infraestructura actual | [checkDatabaseConnection en db.ts](db.ts), sin parámetros HTTP |
 | Estado, cabeceras o serialización pública | [src/app/api](../app/api/AGENTS.md) |
 | Vista o componente | [src/app/ui](../app/ui/AGENTS.md) |
-| Datos/transacciones de primera POC | Aplicar decisión acordada y probar atomicidad, conflictos y pago fallido; aclarar cualquier ampliación |
+| Datos/transacciones experimentales | Aplicar decisión vigente: persistencia abandonada, carrera aislada y controles de integridad fuera de carrera |
 | Cambiar motor, despliegue o concurrencia | Explicitar impacto y decisiones; no asumirlas por la guía |
 
 ## DÓNDE VA EL CÓDIGO
 
 [db.ts](db.ts) mantiene conexión y salud SQLite, consumida por [api/health/route.ts](../app/api/health/route.ts). El dominio autorizado de catálogo, reservas y disponibilidad también pertenece a este ámbito; sus handlers solo adaptan HTTP. No crees capas de servicios, repositorios o modelos vacíos. Para cada cambio de persistencia, verifica los invariantes afectados mediante la API pública y reporta resultados y límites.
 
-Configuración: `CINEMASEAT_DATABASE_PATH` del proceso; valor predeterminado `.data/cinemaseat.sqlite`, relativo al directorio de ejecución. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
+Configuración experimental confiable solo servidor: `CINEMASEAT_EXPERIMENTAL_DATABASE_PATH`; predeterminado `.data/cinemaseat-experimental.sqlite`, relativo al directorio de ejecución. No usar/reiniciar/borrar `.data/cinemaseat.sqlite` ni bases ajenas, no heredar la ruta normal como destino experimental. Integración preparará base propia nueva tras verificar aislamiento; inicialización real pendiente. Sin reset/liberación públicos. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
 
 ## COMANDOS
 
@@ -72,6 +73,6 @@ Para una comprobación manual, inicia `npm run dev` y consulta `/api/health`; es
 - [ ] Éxito repetido y fallo comprobados a través de la API real, sin mocks del helper privado.
 - [ ] Casos con archivos temporales propios y limpieza garantizada.
 - [ ] Cierre de conexión y frontera `server-only` conservados.
-- [ ] Reglas limitadas a primera POC; atomicidad, conflicto, repetición segura y fallo sin ocupación comprobados sin alterar la base local ni datos ajenos.
+- [ ] Casos experimentales y controles negativos de la decisión vigente; bloqueo A/B, 201/201 con dos recibos/contador solo race, idempotencia y fallo sin ocupación. Evidencia nueva pendiente, no reutilizar 30/30 anteriores ni alterar base normal o ajena.
 
 Consulta el [ámbito de pruebas](../../tests/AGENTS.md). La separación skills/reglas/decisiones/comandos/QA sigue el patrón de [Prowler API](https://github.com/prowler-cloud/prowler/blob/master/api/AGENTS.md), adaptado a este módulo auxiliar: no es otro servidor HTTP.

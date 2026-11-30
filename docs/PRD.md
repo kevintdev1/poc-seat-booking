@@ -1,12 +1,14 @@
 # PRD — CinemaSeat
 
-**Versión 1.1 | 28 de noviembre de 2026 | CinemaSeat**
+**Versión experimental | CinemaSeat | Solo `feature/poc-mario`**
+
+> **LABORATORIO LOCAL CON DEFECTOS DELIBERADOS, NO PRODUCCIÓN.** La [decisión vigente](decisions/laboratorio-experimental.md) cambia expresamente RF/RNF solo en esta rama; la rama corregida queda para después. Implementación integrada, inicialización y verificación nuevas pendientes.
 
 ## 1. Descripción y propósito
 
 CinemaSeat es una POC web para consultar cartelera y funciones, visualizar salas, seleccionar asientos y completar una compra simulada de entradas.
 
-Su propósito educativo es evidenciar las consecuencias de requisitos ambiguos, incompletos o no verificables, como bloqueos persistentes, reservas concurrentes y problemas de rendimiento, según el [README](../README.md). El recorrido funcional de referencia no implica activar todos esos fallos: cada escenario didáctico debe acordar intención y criterios observables antes de reproducirse o corregirse.
+Su propósito educativo es evidenciar las consecuencias de requisitos ambiguos, incompletos o no verificables, como bloqueos persistentes, reservas concurrentes y problemas de rendimiento, según el [README](../README.md). Se autorizan ahora tres casos acotados: bloqueo abandonado persistente, doble asignación por carrera y catálogo completo 10/50. Otros fallos no se consideran deliberados.
 
 ## 2. Problema y objetivo
 
@@ -34,7 +36,7 @@ Estas capacidades establecen el alcance general del producto. La especificación
 
 ## 5. Alcance no funcional
 
-Rendimiento: la consulta de cartelera y las interacciones deberán ser rápidas y fluidas.
+Rendimiento: evaluar costes reales de catálogo 10/50 sin paginación y sin fabricar lentitud; no se garantiza que 50 sea lento. Las excepciones a tiempo real e integridad se explicitan en [RNF](RNF.md).
 
 - **Usabilidad:** la interfaz deberá ser intuitiva.
 
@@ -44,7 +46,7 @@ Rendimiento: la consulta de cartelera y las interacciones deberán ser rápidas 
 
 ## 6. Flujo principal
 
-Cartelera → película y función → sala → selección de asientos → modalidad de pago → diálogo previo con datos ficticios → envío del pago simulado → confirmación. El diálogo corresponde a la actualización acordada, pendiente de verificación integrada.
+Escenario 1/2/3 y tamaño 10/50 → Usuario A/B → cartelera real → película/función propia del caso → asientos → modalidad de pago → diálogo previo con datos ficticios → envío simulado → confirmación. Caso 1 persiste selección y bloquea al abandonar incluso a su dueño; caso 2 valida sin bloqueo antes de enviar y permite dos éxitos del mismo asiento/función. Solo éxito simulado confirma.
 
 ## 7. Exclusiones
 
@@ -70,34 +72,31 @@ SQLite requiere un runtime Node.js con sistema de archivos persistente y permiso
 
 SQLite admite múltiples lectores y un solo escritor simultáneo. Resulta apropiada para una POC local con carga acotada, no demuestra escalabilidad ni garantiza por sí sola la integridad de reservas concurrentes. WAL tampoco elimina el límite de un escritor; no se elige aquí un modo de journaling. Next.js, shadcn/ui y Tailwind tampoco garantizan por sí solos los RNF.
 
-### Base instalada y ampliación autorizada
+### Base instalada y laboratorio autorizado
 
-La base ejecutable y sus dependencias están instaladas. La primera POC amplía el inicio mínimo según las [decisiones acordadas](decisions/primera-poc.md), con backend y UI implementados, comprobaciones automatizadas aprobadas y revisión funcional acotada en Edge aprobada en la base histórica `8bf131c`. La [actualización de catálogo y UX](decisions/catalogo-real-ux.md) está acordada, con implementación y verificación integrada pendientes; aquella evidencia no acredita esta versión. `src/app/ui/` concentra la UI autorizada, documento/metadata, CSS del tema, `components/ui/` y `lib/utils.ts`; `src/app/page.tsx` y `layout.tsx` delegan en ella como entradas obligatorias. No se publica `/ui`: se conservan `/` y `/api/health`. `src/app/api/` mantiene handlers HTTP y `src/server/db.ts`, la conexión. Consulta el [inicio rápido](../README.md#base-técnica-inicio-rápido) y los ámbitos [app](../src/app/AGENTS.md), [UI](../src/app/ui/AGENTS.md), [API](../src/app/api/AGENTS.md), [servidor](../src/server/AGENTS.md) y [pruebas](../tests/AGENTS.md).
+Se conservan `/`, `/api/health`, entradas delegadas a `src/app/ui` sin URL `/ui`, separación UI/API/servidor y comandos del [README](../README.md#base-técnica-inicio-rápido). Sin dependencias nuevas, React Compiler, Cache Components o WAL. Salud 200/503 con JSON sanitizado y no-store; imports/build no abren SQLite. La salud no acredita reservas.
 
-La conexión se abre bajo demanda y se cierra tras `SELECT 1`, sin abrir archivos durante imports/build. Usa `.data/cinemaseat.sqlite` por defecto o `CINEMASEAT_DATABASE_PATH` del entorno confiable del proceso; no requiere archivo de entorno. El archivo debe persistir fuera de `public/`, con permisos de escritura. Las rutas relativas parten de la raíz de ejecución.
+Base exclusiva nueva `.data/cinemaseat-experimental.sqlite`, configurable mediante `CINEMASEAT_EXPERIMENTAL_DATABASE_PATH` del entorno confiable del servidor. No recibir rutas por HTTP ni usar `NEXT_PUBLIC_`. No usar/reiniciar/borrar `.data/cinemaseat.sqlite` ni bases ajenas. El responsable de integración inicializará su base experimental tras comprobar aislamiento; esta documentación no acredita que ya lo hizo. Sin reset/liberación públicos.
 
-`GET /api/health` usa runtime Node.js y ejecución dinámica: devuelve 200 con `{"status":"ok","database":"sqlite"}` o 503 con `{"status":"error","database":"unavailable"}`, sin detalles internos y con `Cache-Control: no-store`. Es salud técnica, no una API de reservas. La base contaba con siete casos con `node:test`: cuatro HTTP sobre producción después del build y tres de organización/guías/tema. La primera POC amplió esa base (evidencia histórica de `8bf131c`, no validación de la actualización): lint, tipos y build finalizaron con salida 0; `npm test` aprobó 24/24 casos sin omisiones. La verificación independiente reprodujo los 20 casos anteriores y las dos guardas nuevas de lint; los otros dos fijan títulos breves legibles con texto ampliado. Las comprobaciones HTTP incluyen validación, errores, pagos, persistencia, conflictos, repetición segura y SSE. No hay runner Playwright instalado. Los comandos reales están en el [README](../README.md#comprobar-y-ejecutar-producción).
-
-**La bienvenida mínima es la base previa, no el límite de la nueva autorización.** La POC permite cartelera → función → asientos → resumen → pago simulado → confirmación, esquema SQLite y datos iniciales ficticios preservados; la actualización acordada añade diez películas reales con metadatos y carteles de fuente pública, sin sustituir las tres originales ni sus reservas. La [procedencia documentada](sources/cartelera-multicines.md) es del 29 de noviembre de 2026: ocho títulos corroborados en el DOM oficial de Scala y los diez en CineYa CCI. Godzilla Minus Zero y Quiero Tu Sexo solo tienen respaldo secundario y clasificación «No verificada»; no se afirma cartelera oficial completa ni vigencia posterior. Usuarios, salas, funciones del 15–16 de junio de 2030 y tarifas siguen siendo ficticios, no una oferta de Multicines. La primera POC cuenta con evidencia automatizada de integración y revisión del recorrido principal en Edge, no de compatibilidad general. Se conservan paleta, tipografía y componentes de la [guía visual](../design/system.md); los ejemplos del prototipo no son funcionalidad ejecutada. Sin autenticación real, bloqueo temporal ni TTL. No se configura WAL. React Compiler y Cache Components no están habilitados. El despliegue sigue pendiente; la salud técnica no acredita RF ni RNF.
+Solo 50 películas reales distintas y sus carteles locales atribuidos, con subconjunto 10; sin las tres ficticias ni sección histórica. Las [fuentes de diez](sources/cartelera-multicines.md) tienen fecha/límites; la [ampliación entregada](sources/catalogo-experimental-50.md) documenta cuarenta históricos secundarios con clasificación «No verificada» y 50 carteles locales (720.624 bytes de archivos, no coste medido). Correspondencia integrada pendiente; no se promete cartelera actual de Multicines ni derechos de redistribución. Salas, funciones, precios y perfiles siguen ficticios. Conservar paleta/tokens/primitivas de [CinemaSeat](../design/system.md), marca y modal previo con perfil dummy solo frontend; nunca enviarlo ni persistirlo. Sin pagos/auth reales ni publicación autorizada.
 
 ## 10. Supuestos acordados y verificación pendiente
 
-La [decisión de primera POC](decisions/primera-poc.md) sustituye la restricción de bienvenida mínima y fija los supuestos siguientes sin modificar ni renumerar RF/RNF. No autoriza fallos didácticos deliberados; la evidencia automatizada y sus límites se detallan en esa decisión.
+La [decisión experimental](decisions/laboratorio-experimental.md) prevalece sobre [primera POC](decisions/primera-poc.md) y [catálogo/UX](decisions/catalogo-real-ux.md) únicamente en esta rama. Se conservan esos documentos como evidencia histórica, no garantías actuales; sus resultados, incluidos 30/30, no acreditan el laboratorio.
 
-| Tema | Acuerdo para esta POC |
+| Tema | Contrato vigente |
 | --- | --- |
-| Identidad de demostración | «Comenzar demostración», Usuario A/B visible y selección independiente por pestaña; mismo servidor/SQLite, sin login ni datos reales. |
-| Selección (RF-014, RF-018) | Intención local conservada al navegar y pagar; sin exclusividad, bloqueo temporal, TTL ni limpieza por abandono. Sin garantía tras recargar/cerrar. |
-| Reserva y pago (RF-021, RF-027, RN-004, RN-006) | Resumen/total previo; digital y caja simulados con éxito/fallo controlable. Actualización acordada: modal anterior al POST con nombre/correo ficticios A/B, función/asientos/total; cancelar/cerrar no envía ni escribe, botón final envía. Perfil ficticio solo frontend, no enviado ni persistido. Solo éxito del servidor confirma y ocupa todos los asientos en una transacción; fallo permite corregir/reintentar sin reserva. |
-| Conflicto e integridad | Validar disponibilidad al pagar; primera confirmación ocupa, compra incompatible obtiene 409 sin reserva parcial. Repetición idéntica con misma clave devuelve la misma confirmación. |
-| Disponibilidad (RF-008, RF-013) | SSE entre dos sesiones con SQLite compartido; instantánea al conectar/reconectar y aviso de desconexión. Presentación automática compacta y actualización manual secundaria, sin cambiar GET/SSE, revisión ni garantías de latencia/escala. |
-| Tarifas | Centavos USD ficticios según la decisión; servidor calcula total, sin dinero real ni nuevas políticas comerciales. |
-| Catálogo y conservación | Diez películas reales nuevas y tres ficticias históricas, todas consultables por API; originales secundarias en UI. Carga aditiva versionada sin borrar/reemplazar/reasignar IDs, funciones, asientos ni compras anteriores. Metadatos opcionales `posterUrl`, `sourceUrl`, `sourceCheckedAt`; películas antiguas de seis campos válidas, compra y repetición histórica sin cambios. |
-| Presentación | Misma paleta, tipografía y tokens; disponible verde, seleccionado ámbar, ocupado peligro, siempre con texto/icono/ARIA. Excepción local limitada a diez archivos de carteles reales atribuidos; sin marcas/logos, otras imágenes externas ni afirmación de licencia. |
+| Caso 1 | Selección persistida sin TTL ni liberación automática. Dueño activo opera; inicio/cierre abandona. Nueva visita genera flowId UUID solo en memoria y no recupera selección: A/B quedan bloqueados, incluido el dueño anterior (excepción RF-014). Sin unload/beacon obligatorio. |
+| Caso 2 | Función distinta: A/B validan libres sin bloqueo, luego finalizan con validaciones obsoletas sin revalidar exclusividad. Dos 201, dos recibos y contador del mismo asiento. Sin SSE/polling durante compra (excepciones RNF-006/007 y RN-002). |
+| Caso 3 | Selector 10/50 antes de A/B; todas las tarjetas sin paginación/virtualización/infinite scroll. Medir datos/render/imágenes sin timers ni throttling. Si 50 es rápido, decirlo. No opción 120. |
+| Garantías conservadas | Fuera de carrera no hay doble asignación. Mismo requestId/cuerpo se deduplica. Entradas exactas, tipos, precios/totales servidor, errores sanitizados, pago fallido sin confirmación; digital/caja simulados. |
+| Aislamiento | IDs de función distintos por escenario; servidor deriva caso desde función. No interruptor HTTP de invariantes ni rutas de base. |
+| Modal previo | Perfil ficticio no enviado. Abrir el modal de carrera valida sin bloquear; cancelarlo no compra ni inicia otra validación. En caso 1 la selección ya persistida permanece. Solo botón final envía compra. |
+| Contrato | [experimental-contracts.ts](../src/app/api/cinema/experimental-contracts.ts): catálogo scenario/catalogSize, detalle user/flowId, selections, validate→validationId, purchases con seis campos históricos más flowId y validationId para carrera. SSE solo fuera de carrera; eventos race 409 JSON. |
 
-**Pendiente de integración de catálogo/UX:** contrastar las fichas/carteles integrados con la procedencia documentada y sus límites, preservación de datos históricos y contratos, modal/cancelación/conflicto, disponibilidad y estados accesibles. Sin resultados nuevos de pruebas ni navegador todavía. La evidencia que sigue es histórica de la primera POC.
+**PENDIENTE:** integración, inicialización propia, correspondencia integrada de fuentes/carteles de 50, pruebas nuevas HTTP/estructura, QA visual/accesible, dos recibos/contador, aislamiento y mediciones comparables 10/50. Seguir [pasos y controles](scenarios/laboratorio-experimental.md). No declarar aprobación independiente ni resultados no observados. No se ejecutan nuevas verificaciones de aplicación como parte de esta entrega documental.
 
-**Pendiente de acordar y verificar:** tiempos máximos de actualización/respuesta, volumen y perfil de carga, umbrales medibles de rendimiento y matriz concreta de navegadores/versiones. Dos pestañas no prueban concurrencia a escala. La integridad tiene evidencia HTTP acotada: en la carrera A/B se obtuvo 201/409, una confirmación, dos asientos ocupados y un incremento de revisión, sin reserva parcial. La revisión acotada en Edge headless 158 comprobó el recorrido principal, independencia A/B, selección/conflicto, pagos y SSE, en escritorio (1440 px), móvil (375 px) y texto al 200 %, sin desbordamiento de página ni excepciones JavaScript. También se comprobó el recorrido completo solo con teclado y la reconexión automática tras abrir SSE sin conexión, conservando selección y recibiendo una instantánea actualizada. La emulación offline no cortó el flujo previamente abierto: esa maniobra no acredita una caída física de red. Texto ampliado no equivale a zoom nativo del navegador. No hay auditoría de seguridad, evaluación WCAG ni cobertura de todos los navegadores; no se declaran satisfechos todos los RNF.
+Siguen sin acordarse tiempos máximos, umbrales de rendimiento, carga a escala y matriz de navegadores. Un proceso y SQLite no prueban RNF-005/008; revisión acotada no equivale a WCAG ni auditoría de seguridad.
 
 ## Referencias técnicas
 

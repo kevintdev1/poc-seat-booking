@@ -1,5 +1,7 @@
 # POC - Seat Booking
 
+> **LABORATORIO EXPERIMENTAL LOCAL — NO PRODUCCIÓN.** Defectos deliberados autorizados solo en `feature/poc-mario`; rama corregida posterior, fuera de alcance. [Decisión vigente](docs/decisions/laboratorio-experimental.md) y [tutorial A/B](docs/scenarios/laboratorio-experimental.md). Integración, inicialización propia, pruebas y QA nuevas pendientes.
+
 ## Descripción
 
 `poc-seat-booking` es una aplicación web de reserva de entradas de cine que permite a los usuarios consultar la cartelera, explorar las películas disponibles, revisar sus funciones y horarios, visualizar la distribución de asientos de una sala y seleccionar los lugares que desean reservar.
@@ -14,7 +16,7 @@ De esta manera, el proyecto busca demostrar de forma práctica la importancia de
 
 ## Base técnica: inicio rápido
 
-La primera POC autorizada amplía la bienvenida mínima a cartelera, funciones, asientos, resumen, pago simulado y confirmación, según los [RF](docs/RF.md), [RNF](docs/RNF.md) y [decisiones acordadas](docs/decisions/primera-poc.md). Conserva el tema CinemaSeat y las variables shadcn. **La primera POC quedó verificada en la base histórica `8bf131c`.** La actualización de catálogo y UX está acordada en [catálogo real y UX](docs/decisions/catalogo-real-ux.md), pero su integración y verificación siguen pendientes; la evidencia anterior no acredita la nueva versión. Esto no acredita cumplimiento completo de los RNF. No se introducen fallos didácticos deliberados.
+Esta rama adapta los [RF](docs/RF.md), [RNF](docs/RNF.md) y [PRD](docs/PRD.md) para observar bloqueo abandonado, doble asignación por carrera y coste real de catálogo completo. Las decisiones anteriores se conservan como historia, no garantía vigente. Misma marca/paleta CinemaSeat, modal previo y perfil ficticio, sin login ni dinero reales.
 
 Requisitos: **Node.js 24.21.0 o superior dentro de la rama 24.x** y **npm 11.x**. El equipo trabaja desde `develop`; `main` sigue siendo la línea estable.
 
@@ -27,7 +29,7 @@ cd poc-seat-booking
 
 Si ya tienes el repositorio, conserva tus cambios locales antes de cambiar de rama y usa `git fetch origin`, `git switch develop` y `git pull --ff-only`.
 
-Ese clon obtiene la base compartida de `develop`, no cambios todavía sin integrar. Para comprobar la POC en desarrollo, ejecuta los comandos desde la raíz del checkout de su rama `feature/*` basada en `develop` o de su worktree, sin cambiar la rama del árbol original ni trasladar cambios ajenos. Cada checkout necesita sus dependencias y usa su propia base predeterminada; las dos pestañas de la demo deben apuntar al mismo servidor.
+Ese clon obtiene la base compartida de `develop`, no cambios todavía sin integrar. Para comprobar la POC en desarrollo, ejecuta los comandos desde la raíz del checkout de su rama `feature/*` basada en `develop` o de su worktree, sin cambiar la rama del árbol original ni trasladar cambios ajenos. Cada checkout necesita sus dependencias; este laboratorio solo se ejecuta en `feature/poc-mario` con su base experimental propia. Las dos pestañas deben apuntar al mismo servidor. Clonar `develop` no obtiene estos defectos autorizados.
 
 `npm ci` instala las dependencias de Next.js, React, Tailwind y shadcn desde `package-lock.json`. No hay que instalarlas individualmente ni volver a ejecutar `shadcn init`, porque podría reemplazar la configuración visual. Desde la raíz:
 
@@ -38,31 +40,34 @@ npm run dev
 
 Abre `http://localhost:3000`. Detén el proceso antes de iniciar producción en el mismo puerto.
 
-No necesitas crear ni copiar un archivo de entorno: el valor predeterminado es `.data/cinemaseat.sqlite`. Para otra ruta, define `CINEMASEAT_DATABASE_PATH` en el entorno del proceso, exclusivamente en el servidor; no uses el prefijo `NEXT_PUBLIC_` ni compartas configuración privada.
+No necesitas crear un archivo de entorno. Base exclusiva del laboratorio: `.data/cinemaseat-experimental.sqlite`; solo el servidor puede configurar `CINEMASEAT_EXPERIMENTAL_DATABASE_PATH`. No usar `CINEMASEAT_DATABASE_PATH` para redirigir el laboratorio ni tocar `.data/cinemaseat.sqlite` o bases ajenas. No usar `NEXT_PUBLIC_`, rutas HTTP ni reset público.
 
-Ejemplo en Git Bash, Linux o macOS:
+Ejemplo en Git Bash, Linux o macOS (no inicializa ni reinicia por sí solo como garantía documental):
 
 ```bash
-CINEMASEAT_DATABASE_PATH=.data/cinemaseat.sqlite npm run dev
+CINEMASEAT_EXPERIMENTAL_DATABASE_PATH=.data/cinemaseat-experimental.sqlite npm run dev
 ```
 
 Ejemplo en PowerShell:
 
 ```powershell
-$env:CINEMASEAT_DATABASE_PATH = ".data/cinemaseat.sqlite"
+$env:CINEMASEAT_EXPERIMENTAL_DATABASE_PATH = ".data/cinemaseat-experimental.sqlite"
 npm run dev
 ```
 
+El responsable de integración preparará una base experimental nueva tras verificar propiedad/aislamiento. **Inicialización o reinicio reales pendientes de evidencia**; no se borra la base normal ni se prescribe un comando de limpieza.
+
 ### Recorrido de demostración
 
-1. En `/`, pulsa **Comenzar demostración** y elige **Usuario A**; su nombre debe quedar visible. Abre otra pestaña de la misma dirección y elige **Usuario B**. No hay login: cada pestaña mantiene identidad y selección independientes, con servidor y SQLite compartidos.
-2. Consulta cartelera, película y función; elige asientos y revisa resumen y total antes de pagar. La selección se conserva al navegar y durante el pago, pero no bloquea asientos para otra pestaña: no hay exclusividad, TTL ni limpieza por abandono, ni garantía tras recargar/cerrar.
-3. Prueba **digital** y **caja**, ambas simuladas, con resultado controlable de éxito o fallo. La actualización acordada añade un diálogo **antes de enviar**: nombre/correo ficticios A/B, función, asientos y total precargados; cancelar/cerrar conserva la selección y no envía ni escribe nada. Solo el botón final envía la compra; solo el éxito del servidor confirma y ocupa todos los asientos atómicamente. El fallo permite corregir/reintentar sin reserva. Este nuevo diálogo está pendiente de verificación integrada.
-4. En ambas pestañas, selecciona un mismo asiento y confirma primero en una. La otra debe recibir disponibilidad por SSE y, si intenta comprarlo, un conflicto **409**, sin reserva parcial; debe poder revisar/corregir. La desconexión debe avisarse y la suscripción reconectarse, sin promesa de latencia máxima.
+1. Confirmar banner de laboratorio. Elegir **escenario 1/2/3 y tamaño 10/50 antes de Usuario A/B**. Solo películas reales, sin sección Primera POC. Cada escenario tiene funciones con IDs distintos.
+2. **Caso 1:** A selecciona un asiento; mientras su recorrido está activo puede modificar/comprar. Vuelve al inicio o cierra pestaña; nueva visita A y otra B consultan idéntica función/asiento: queda seleccionado/bloqueado también para su antiguo dueño, sin quitar/retomar/pagar, expiración, liberación automática ni recuperación pendiente. Nuevo flowId UUID solo en memoria; persistencia servidor sin depender de unload/beacon.
+3. **Caso 2:** A/B eligen la misma función de carrera y asiento libre. **Ambos abren modal y validan antes de que cualquiera pague**, sin bloqueo. Después ambos envían éxito simulado: se esperan 201/201, dos recibos conservados y contador 2 del mismo asiento/función. Finalización confía en validación previa solo aquí; sin SSE/polling/refresco automático durante carrera. Mismo requestId/cuerpo repetido sigue devolviendo un solo recibo. Fuera de carrera no hay doble asignación.
+4. **Caso 3:** listar las 10 o 50 tarjetas completas, sin paginación/virtualización/scroll infinito. Comparar costes reales de datos/render/imágenes con método/equipo/caché registrados, sin temporizadores artificiales ni throttling. **50 puede ser rápido**; no fabricar lentitud ni ofrecer 120.
+5. Conservar diálogo previo con nombre/correo dummy, función/asientos/total y pago digital/caja simulado. Perfil solo frontend, no enviado/persistido. Abrir el modal de carrera valida sin bloquear; cancelarlo no compra ni inicia otra validación y conserva la selección activa (en caso 1 ya persistida). Solo botón final compra y solo éxito confirma; fallo no ocupa.
 
-Errores de entrada, recurso inexistente, pago fallido o servicio no disponible deben mostrarse de forma comprensible y sin detalles internos. Una respuesta perdida no prueba que la compra falló: el reenvío idéntico conserva la misma clave de solicitud, según el contrato enlazado.
+El [tutorial](docs/scenarios/laboratorio-experimental.md) detalla pasos, observables y controles negativos. Precios/totales del servidor, entradas exactas, errores sanitizados e idempotencia permanecen. No hay autenticación, pagos reales ni autorización para exponer públicamente el laboratorio.
 
-Las funciones de ejemplo son del **15 y 16 de junio de 2030**, sin caducidad según el reloj del equipo. El catálogo acordado añade diez películas reales con metadatos y carteles atribuidos a una fuente pública, conservando las tres películas ficticias originales y sus identificadores/reservas. La API debe ofrecer las trece; la UI presenta las originales como catálogo secundario. La [procedencia documentada](docs/sources/cartelera-multicines.md) corresponde al 29 de noviembre de 2026: ocho títulos corroborados en el DOM oficial de Scala y los diez en CineYa CCI. Godzilla Minus Zero y Quiero Tu Sexo solo tienen respaldo secundario, con clasificación «No verificada». No se afirma cartelera oficial completa ni vigencia posterior. Usuarios, salas, funciones y precios siguen siendo ficticios: no uses datos personales, bancarios ni dinero real. Las tarifas de ejemplo son USD 8,00 estándar/11,00 premium en 2D y USD 10,00/13,00 en 3D; son precios de demostración, no tarifas de Multicines ni políticas comerciales. No hay autenticación real ni autorización para exponer esta demo públicamente.
+Catálogo objetivo: **50 títulos reales distintos y sus carteles locales**, con subconjunto 10. La [entrega estática de 50](docs/sources/catalogo-experimental-50.md) documenta diez previos más cuarenta históricos de fuente secundaria (clasificación «No verificada»), 50 carteles locales y 720.624 bytes de archivos; no es transferencia ni lentitud medidas. Correspondencia integrada pendiente; no afirmar que los 50 están hoy en Multicines. La [fuente de diez](docs/sources/cartelera-multicines.md) distingue ocho corroboraciones oficiales Scala y diez secundarias CineYa CCI al 29 de noviembre de 2026; no prueba vigencia posterior ni licencia de redistribución. Salas, funciones y precios siguen ficticios. Sin las tres películas ficticias en esta base nueva; sus datos históricos permanecen intactos en la base normal.
 
 ### Comprobar y ejecutar producción
 
@@ -84,11 +89,9 @@ Las pruebas HTTP requieren un build previo y usan archivos SQLite temporales ais
 - [ ] Con el servidor iniciado, comprueba `/` (inicio CinemaSeat), `/ui` (404, carpeta interna) y `/api/health` (200 y JSON indicado abajo).
 - [ ] Revisa dependencias y lockfile, configuración y aliases, y separación UI/API/servidor siguiendo [REVIEW.md](REVIEW.md).
 
-Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. **Evidencia histórica de la primera POC (`8bf131c`), no validación de catálogo/UX nuevos:** la base anterior tenía siete pruebas de infraestructura/organización. En la POC implementada se observaron lint, tipos y build con salida 0, y **24/24 pruebas aprobadas, sin omisiones**. La verificación independiente reprodujo las 20 pruebas funcionales/estructurales anteriores y las dos guardas de alcance de lint; las otras dos pruebas fijan los títulos breves. Hay evidencia HTTP de validación, pago fallido sin ocupación, repetición segura, carrera sin reserva parcial y SSE inicial/actualización/reconexión/cierre. En Edge headless 158 se comprobó el recorrido principal, A/B independiente, selección conservada/conflicto, pagos digital/caja con fallo/éxito, reenvío con la misma clave tras respuesta perdida y actualizaciones SSE. Se revisaron escritorio (1440 px), móvil (375 px) y texto al 200 %, sin desbordamiento de página ni excepciones JavaScript. **También se comprobó el recorrido completo solo con teclado y la reconexión automática tras abrir SSE sin conexión, conservando la selección y recibiendo el estado actualizado.** La auditoría histórica de dependencias no equivale a una auditoría de seguridad actual. No hay criterios cuantitativos de carga/latencia ni matriz concreta de navegadores acordados; no se afirma escalabilidad, cobertura multinavegador, WCAG ni cumplimiento completo RNF.
+**Todas las comprobaciones del laboratorio están pendientes** hasta evidencia observada de integración: inicialización/aislamiento, correspondencia integrada de las fuentes de 50, lint/tipos/build/tests nuevos, HTTP A/B, QA de navegador y mediciones 10/50. Registrar resultados reales y límites, sin convertir esta guía en aprobación.
 
-El lint final terminó sin errores y con 15 advertencias en scripts privados de QA, no en el código de la aplicación. Se corrigió un intento previo que analizaba extensiones de perfiles de navegador generados; las reglas de `src/` y `tests/` siguen activas y se comprobaron mediante la CLI pública.
-
-Los resultados locales no sustituyen la reproducción en otro equipo ni la revisión de otra persona antes de integrar cambios. Las comprobaciones pendientes del checklist no se consideran realizadas por compartir el repositorio.
+La [primera POC](docs/decisions/primera-poc.md) y la [actualización catálogo/UX](docs/decisions/catalogo-real-ux.md) conservan evidencia histórica (24/24 y 30/30 respectivamente). No valida estos defectos ni sustituye revisión independiente o navegador nuevos. No se afirma cumplimiento completo RNF, WCAG, escala ni compatibilidad general.
 
 ### Salud técnica y persistencia
 
@@ -104,7 +107,7 @@ curl -i http://localhost:3000/api/health
 
 Cada invocación abre SQLite, ejecuta `SELECT 1` y cierra la conexión. El import y el build no abren la base. El directorio padre se crea al comprobar la conexión; una ruta de entorno vacía es inválida. Las rutas relativas parten de la raíz de ejecución: ejecuta los comandos desde la raíz del repositorio.
 
-SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar SQLite, MySQL, un servidor externo, un driver adicional ni un ORM. La primera comprobación de salud crea el directorio y archivo locales si no existen. Mantén su archivo fuera de `public/`, en almacenamiento persistente con permisos de escritura. La configuración es confiable del servidor, nunca un parámetro HTTP. La salud no comprueba reservas. La primera POC incluye esquema, datos iniciales ficticios y reservas confirmadas; la actualización acordada incorpora diez películas reales sin sustituir esos registros, según las decisiones enlazadas; las comprobaciones HTTP y la revisión acotada en Edge no garantizan todos los RNF.
+SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar SQLite, MySQL, un servidor externo, un driver adicional ni un ORM. La primera comprobación de salud crea el directorio y archivo locales si no existen. Mantén su archivo fuera de `public/`, en almacenamiento persistente con permisos de escritura. La configuración es confiable del servidor, nunca un parámetro HTTP. La salud no comprueba reservas. El laboratorio usa exclusivamente su archivo nuevo, sin semillas ficticias ni reservas históricas. Verificar la ruta experimental antes de iniciar/consultar salud; la preparación real sigue pendiente. No usar salud como prueba de aislamiento o cumplimiento RF/RNF.
 
 ### Organización actual
 
@@ -114,7 +117,7 @@ SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar
 | `src/app/ui/` | UI del recorrido autorizado, documento HTML/metadata y tema CinemaSeat; primitivas y auxiliar de clases; sin ruta `/ui` |
 | `src/app/api/` | Route Handlers: salud técnica conservada y API de catálogo, disponibilidad, compras y SSE autorizada por el contrato |
 | `src/server/` | Conexión exclusiva del servidor y reglas de persistencia |
-| `tests/` | `node:test`: infraestructura/organización y pruebas del dominio autorizado; 24/24 aprobadas en la comprobación histórica de primera POC, no evidencia de la actualización; sin Playwright instalado |
+| `tests/` | `node:test`: infraestructura/organización y pruebas del dominio autorizado; evidencia histórica separada, no validación experimental; sin Playwright instalado |
 
 Las guías de [UI](src/app/ui/AGENTS.md), [API](src/app/api/AGENTS.md) y [servidor](src/server/AGENTS.md) separan responsabilidades con el patrón de Prowler adaptado a este stack. Los alias y CSS del CLI shadcn apuntan a `app/ui` en `components.json`; no se regeneraron primitivas.
 
