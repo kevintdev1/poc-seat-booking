@@ -234,6 +234,7 @@
 .cinema-demo .demo-seat.demo-state-available { border-color: var(--success); color: var(--success); background: var(--card); }
 .cinema-demo .demo-seat-occupied, .cinema-demo .demo-seat-occupied:disabled { border: 1px dashed var(--destructive); border-bottom-width: 4px; background: var(--secondary); color: var(--destructive); opacity: 1; }
 .cinema-demo .demo-seat.demo-state-conflict { border: 2px solid var(--destructive); border-bottom-width: 4px; color: var(--destructive); background: var(--card); }
+.cinema-demo .demo-seat.demo-seat-abandoned:disabled { border: 2px dashed var(--primary); border-bottom-width: 4px; color: var(--primary); background: var(--card); opacity: 1; }
 .demo-selection-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
 .cinema-demo .demo-radio { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.75rem 1rem; cursor: pointer; }
 .demo-radio input { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: var(--primary); }

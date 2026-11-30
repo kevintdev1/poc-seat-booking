@@ -1,68 +1,74 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { CinemaFunction, FunctionAvailability } from "@/app/api/cinema/contracts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DemoUser } from "@/app/api/cinema/contracts";
+import { SCENARIO, type Scenario, type ExperimentalAvailability } from "@/app/api/cinema/experimental-contracts";
 
-/** Una suscripción por función; no depende de la etapa ni de la selección local. */
-export function useAvailability(functionId: string | null, onUpdate: (showing: CinemaFunction) => void) {
-  const [snapshot, setSnapshot] = useState<FunctionAvailability | null>(null);
-  const [connection, setConnection] = useState({ id: "", live: false });
-  const [failure, setFailure] = useState({ id: "", message: "" });
+/** El contexto incluye el recorrido: ignorar respuestas de una identidad anterior. */
+export function useAvailability(functionId: string | null, scenario: Scenario, user?: DemoUser, flowId?: string) {
+  const key = JSON.stringify([functionId, scenario, user, flowId]);
+  const [snapshot, setSnapshot] = useState<{ key: string; value: ExperimentalAvailability } | null>(null);
+  const [connection, setConnection] = useState({ key: "", live: false });
+  const [failure, setFailure] = useState({ key: "", message: "" });
   const [attempt, setAttempt] = useState(0);
-  const refresh = () => {
-    setConnection({ id: "", live: false });
-    setAttempt((value) => value + 1);
-  };
-  const latest = useRef<FunctionAvailability | null>(null);
+  const latest = useRef<{ key: string; value: ExperimentalAvailability } | null>(null);
+  const context = useRef("");
+  const accept = useCallback((value: ExperimentalAvailability) => {
+    if (context.current !== key || value.function?.id !== functionId || value.function.scenario !== scenario || !Number.isInteger(value.revision) || !Array.isArray(value.seats)) return false;
+    const previous = latest.current;
+    if (previous?.key === key && previous.value.revision > value.revision) return true;
+    latest.current = { key, value };
+    setSnapshot({ key, value });
+    setFailure({ key, message: "" });
+    return true;
+  }, [key, functionId, scenario]);
+  const refresh = () => { if (scenario !== SCENARIO.RACE) setAttempt((value) => value + 1); };
 
   useEffect(() => {
+    context.current = key;
     if (!functionId) return;
     let active = true;
     const abort = new AbortController();
-    const url = `/api/cinema/functions/${encodeURIComponent(functionId)}`;
-    const apply = (value: FunctionAvailability) => {
-      if (!active || value.function?.id !== functionId || !Number.isInteger(value.revision) || !Array.isArray(value.seats)) return false;
-      const previous = latest.current;
-      // Instantánea válida pero antigua: no reemplazar datos ni anunciar un fallo.
-      if (previous?.function.id === functionId && previous.revision > value.revision) return true;
-      latest.current = value;
-      setSnapshot(value);
-      setFailure({ id: functionId, message: "" });
-      onUpdate(value.function);
-      return true;
-    };
-    void fetch(url, { cache: "no-store", signal: abort.signal }).then(async (response) => {
+    const params = new URLSearchParams();
+    if (user) params.set("user", user);
+    if (flowId) params.set("flowId", flowId);
+    const base = `/api/cinema/functions/${encodeURIComponent(functionId)}`;
+    const query = params.size ? `?${params}` : "";
+    void fetch(`${base}${query}`, { cache: "no-store", signal: abort.signal }).then(async (response) => {
       if (!response.ok) throw new Error("availability");
-      if (!apply(await response.json())) throw new Error("snapshot");
+      const value: ExperimentalAvailability = await response.json();
+      if (active && !accept(value)) throw new Error("snapshot");
     }).catch(() => {
-      if (active) setFailure({ id: functionId, message: "No se pudo consultar la sala. Vuelve a intentarlo." });
+      if (active) setFailure({ key, message: "No se pudo consultar la sala. Elige otra función o vuelve al inicio." });
     });
-
     let events: EventSource | undefined;
-    const offline = () => { if (active) setConnection({ id: functionId, live: false }); };
-    try {
-      events = new EventSource(`${url}/events`);
-      events.addEventListener("availability", (event) => {
-        try {
-          const message = event as MessageEvent<string>;
-          if (apply(JSON.parse(message.data))) setConnection({ id: functionId, live: true });
-        } catch { offline(); }
-      });
-      events.addEventListener("unavailable", offline);
-      events.onerror = offline;
-    } catch { offline(); }
+    const offline = () => { if (active) setConnection({ key, live: false }); };
+    if (scenario !== SCENARIO.RACE) {
+      try {
+        events = new EventSource(`${base}/events${query}`);
+        events.addEventListener("availability", (event) => {
+          if (!active) return;
+          try {
+            if (accept(JSON.parse((event as MessageEvent<string>).data))) setConnection({ key, live: true });
+          } catch { offline(); }
+        });
+        events.addEventListener("unavailable", offline);
+        events.onerror = offline;
+      } catch { offline(); }
+    }
     return () => {
       active = false;
+      context.current = "";
       abort.abort();
       events?.close();
-      setConnection({ id: "", live: false });
     };
-  }, [functionId, onUpdate, attempt]);
+  }, [key, functionId, scenario, user, flowId, accept, attempt]);
 
   return {
-    availability: snapshot?.function.id === functionId ? snapshot : null,
-    live: connection.id === functionId && connection.live,
-    error: failure.id === functionId ? failure.message : "",
+    availability: snapshot?.key === key ? snapshot.value : null,
+    live: connection.key === key && connection.live,
+    error: failure.key === key ? failure.message : "",
     refresh,
+    accept,
   };
 }

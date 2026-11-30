@@ -26,7 +26,7 @@ test("las entradas del router siguen delegando en los módulos UI", async () => 
 });
 
 test("la frontera UI no importa persistencia ni comparte la identidad mediante almacenamiento", async () => {
-  const files = ["home.tsx", "demo.tsx", "demo-availability.ts", "demo-utils.ts", "demo-catalog.tsx", "demo-seats.tsx", "demo-checkout.tsx"];
+  const files = ["home.tsx", "demo.tsx", "demo-availability.ts", "demo-utils.ts", "demo-catalog.tsx", "demo-seats.tsx", "demo-checkout.tsx", "demo-experimental-catalog.ts"];
   for (const file of files) {
     const source = await read(`src/app/ui/${file}`);
     assert.doesNotMatch(source, /(?:localStorage|sessionStorage|BroadcastChannel|document\.cookie)/u, file);

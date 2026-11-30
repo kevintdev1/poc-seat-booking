@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Catalog, CinemaFunction, Movie } from "@/app/api/cinema/contracts";
 import { Button } from "@/app/ui/components/ui/button";
 import { Input } from "@/app/ui/components/ui/input";
@@ -7,9 +7,9 @@ import { Card, CardContent } from "@/app/ui/components/ui/card";
 import { functionLabel, money, normalize } from "./demo-utils";
 
 /** Conserva el cartel original para registros sin imagen o errores de carga. */
-function Poster({ movie, priority = false }: { movie: Movie; priority?: boolean }) {
+function Poster({ movie, priority = false, onImage }: { movie: Movie; priority?: boolean; onImage?: () => void }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  if (movie.posterUrl && failedSrc !== movie.posterUrl) return <Image className="demo-poster" src={movie.posterUrl} width={320} height={480} alt={`Cartel de ${movie.title}`} priority={priority} onError={() => setFailedSrc(movie.posterUrl ?? null)} />;
+  if (movie.posterUrl && failedSrc !== movie.posterUrl) return <Image className="demo-poster" src={movie.posterUrl} width={320} height={480} alt={`Cartel de ${movie.title}`} priority={priority} onLoad={onImage} onError={() => { setFailedSrc(movie.posterUrl ?? null); onImage?.(); }} />;
   return <div className="demo-poster-fallback" role="img" aria-label={`Cartel no disponible: ${movie.title}`}><OriginalPoster id={movie.id} />{movie.posterUrl && <span>Cartel no disponible</span>}</div>;
 }
 
@@ -31,31 +31,37 @@ interface CatalogProps {
   onGenre: (value: string) => void;
   onMovie: (id: string) => void;
   onRefresh: () => void;
+  fetchStartedAt: number;
+  dataReadyAt: number;
+  domReadyAt: number | null;
+  onCommit: (at: number) => void;
 }
-export function MovieCatalog({ catalog, query, genre, onQuery, onGenre, onMovie, onRefresh }: CatalogProps) {
+export function MovieCatalog({ catalog, query, genre, onQuery, onGenre, onMovie, onRefresh, fetchStartedAt, dataReadyAt, domReadyAt, onCommit }: CatalogProps) {
+  const [images, setImages] = useState({ count: 0, lastAt: 0 });
+  const measureCommit = useCallback((node: HTMLDivElement | null) => { if (node) onCommit(performance.now()); }, [onCommit]);
+  const onImage = useCallback(() => { const lastAt = performance.now(); setImages((current) => ({ count: current.count + 1, lastAt })); }, []);
   const visible = catalog.movies.filter((movie) => normalize(movie.title).includes(normalize(query)) && (!genre || genre === movie.genre));
-  const sourced = visible.filter((movie) => movie.sourceUrl);
-  const original = visible.filter((movie) => !movie.sourceUrl);
   function cards(movies: Movie[]) {
     return <div className="demo-catalog">{movies.map((movie) => <article key={movie.id} className="demo-movie-card">
-      <button className="demo-poster-button" onClick={() => onMovie(movie.id)} aria-label={`Ver película y funciones: ${movie.title}`}><Poster movie={movie} /></button>
+      <button className="demo-poster-button" onClick={() => onMovie(movie.id)} aria-label={`Ver película y funciones: ${movie.title}`}><Poster movie={movie} onImage={onImage} /></button>
       <div className="demo-stack"><p className="text-xs text-muted-foreground">{movie.genre} · {movie.durationMinutes} min</p><h3 className="text-lg font-bold">{movie.title}</h3>
         <p className="text-sm text-muted-foreground">{movie.classification} · {catalog.functions.filter((showing) => showing.movieId === movie.id).length} funciones demo</p>
         <Button variant="outline" onClick={() => onMovie(movie.id)} aria-label={`Elegir función: ${movie.title}`}>Ver funciones <span aria-hidden="true">→</span></Button>
       </div>
     </article>)}</div>;
   }
-  return <div className="demo-stack demo-catalog-section">
-    <div className="demo-catalog-intro"><div><p className="text-sm font-bold text-primary">LA EXPERIENCIA CINEMASEAT</p><h2 className="font-heading text-xl">Una película. Tu mejor lugar.</h2></div><p className="text-muted-foreground">Explora títulos reales y elige una función de prueba.<br />Funciones y precios de demostración, no cartelera comercial vigente.</p></div>
+  return <div ref={measureCommit} className="demo-stack demo-catalog-section">
+    <aside className="demo-notice" aria-label="Medición real del catálogo"><strong>{catalog.movies.length} películas · sin paginación</strong><p>Solicitud + JSON: {(dataReadyAt - fetchStartedAt).toFixed(1)} ms · Datos a primera inserción DOM: {domReadyAt === null ? "midiendo…" : `${Math.max(0, domReadyAt - dataReadyAt).toFixed(1)} ms`}</p><p>Eventos de imagen (carga/error): {images.count}{images.count > 0 && ` · último a ${(images.lastAt - fetchStartedAt).toFixed(1)} ms desde la solicitud`}</p><p className="text-sm text-muted-foreground">Método: performance.now(), respuesta JSON, inserción real del DOM y eventos de imagen observados. No mide pintura completa ni descarga de carteles fuera de pantalla; imágenes normales bajo demanda. No se garantiza lentitud: si es rápido, estos son los tiempos reales.</p></aside>
+    <div className="demo-catalog-intro"><div><p className="text-sm font-bold text-primary">LA EXPERIENCIA CINEMASEAT</p><h2 className="font-heading text-xl">Catálogo real de demostración</h2></div><p className="text-muted-foreground">Explora títulos reales y elige una función de prueba.<br />Funciones y precios de demostración, no cartelera comercial vigente.</p></div>
     <div className="demo-filters">
       <div><label htmlFor="movie-search">Buscar película</label><Input id="movie-search" type="search" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Por título" /></div>
       <div><label htmlFor="movie-genre">Género</label><select id="movie-genre" value={genre} onChange={(event) => onGenre(event.target.value)}><option value="">Todos los géneros</option>{[...new Set(catalog.movies.map((movie) => movie.genre))].map((value) => <option key={value}>{value}</option>)}</select></div>
       <Button variant="outline" onClick={onRefresh}>Actualizar cartelera</Button>
+      <Button variant="outline" onClick={() => { onQuery(""); onGenre(""); }}>Limpiar filtros</Button>
     </div>
     <p role="status" className="text-sm text-muted-foreground">{visible.length} películas encontradas · Elige una para ver sus horarios.</p>
     {!visible.length && <Card><CardContent className="demo-stack"><h2 className="text-lg font-bold">{catalog.movies.length ? "Sin resultados" : "La cartelera está vacía"}</h2><p>Prueba otra búsqueda o actualiza la cartelera.</p><Button variant="outline" onClick={() => { onQuery(""); onGenre(""); }}>Limpiar filtros</Button></CardContent></Card>}
-    {!!sourced.length && <section className="demo-stack" aria-labelledby="sourced-title"><h2 id="sourced-title" className="text-lg font-bold">Selección de películas</h2>{cards(sourced)}</section>}
-    {!!original.length && <section className="demo-stack demo-original-catalog" aria-labelledby="original-title"><div><h2 id="original-title" className="text-lg font-bold">Primera POC</h2><p className="text-sm text-muted-foreground">Las historias ficticias originales, con sus funciones y reservas conservadas.</p></div>{cards(original)}</section>}
+    <section className="demo-stack" aria-labelledby="sourced-title"><h2 id="sourced-title" className="text-lg font-bold">Selección de películas reales</h2>{cards(visible)}</section>
   </div>;
 }
 
@@ -71,7 +77,7 @@ interface DetailsProps {
 export function MovieDetails({ movie, functions, date, functionId, onDate, onFunction, onContinue }: DetailsProps) {
   const dates = [...new Set(functions.map((showing) => showing.date))].sort();
   return <div className="demo-columns">
-    <article className="demo-stack demo-movie-detail"><Poster key={movie.id} movie={movie} priority /><div className="demo-stack"><p className="text-sm font-bold text-primary">{movie.sourceUrl ? "PELÍCULA REAL · FUNCIÓN DEMO" : "PRIMERA POC · HISTORIA FICTICIA"}</p><h2 className="font-heading text-xl">{movie.title}</h2><p className="text-muted-foreground">{movie.genre} · {movie.durationMinutes} minutos · {movie.classification}</p><p>{movie.synopsis}</p>
+    <article className="demo-stack demo-movie-detail"><Poster key={movie.id} movie={movie} priority /><div className="demo-stack"><p className="text-sm font-bold text-primary">PELÍCULA REAL · FUNCIÓN DEMO</p><h2 className="font-heading text-xl">{movie.title}</h2><p className="text-muted-foreground">{movie.genre} · {movie.durationMinutes} minutos · {movie.classification}</p><p>{movie.synopsis}</p>
       {movie.sourceUrl && <p className="text-sm text-muted-foreground"><a className="demo-link" href={movie.sourceUrl} target="_blank" rel="noopener noreferrer">Fuente de la película y cartel ↗</a>{movie.sourceCheckedAt && <span className="block">Consultada: {movie.sourceCheckedAt}</span>}</p>}
     </div></article>
     <Card className="border border-border"><CardContent className="demo-stack">

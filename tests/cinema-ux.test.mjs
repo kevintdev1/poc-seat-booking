@@ -12,9 +12,12 @@ test("S5: perfiles A/B contienen únicamente datos ficticios precargados", async
 });
 
 // Contratos fuente/contenido: no acreditan interacción, foco ni comportamiento HTTP.
-test("S3/S7: catálogo distingue fuentes reales de Primera POC y ofrece fallback de cartel", async () => {
+// S2 experimental sustituye la sección histórica «Primera POC», sin retirar las
+// guardas aplicables de fuentes, fallback, diálogo y semántica accesible.
+test("S2/S7: catálogo solo real con fuentes y fallback de cartel", async () => {
   const source = await read("demo-catalog.tsx");
-  assert.match(source, /Primera POC/u);
+  assert.doesNotMatch(source, /Primera POC/u);
+  assert.match(source, /Catálogo real de demostración/u);
   assert.match(source, /movie\.sourceUrl/u);
   assert.match(source, /movie\.sourceCheckedAt/u);
   assert.match(source, /movie\.posterUrl/u);
@@ -44,7 +47,7 @@ test("S5: perfil ficticio frontend y diálogo previo al envío", async () => {
   assert.match(source, /Volver a los asientos/u);
   assert.match(source, /uncertain \? <Button/u);
   const demo = await read("demo.tsx");
-  assert.match(demo, /<Payment user=\{user\}/u);
+  assert.match(demo, /<Payment\b[^>]*\buser=\{user\}/u);
   // Los perfiles son presentación: no alteran el cuerpo idempotente existente.
   const payload = demo.match(/const payload = request\.current \?\? \{([^}]+)\}/u)?.[1];
   assert.ok(payload);
@@ -60,6 +63,7 @@ test("S6: estados semánticos consistentes sin ocultar ocupado tras disabled glo
     assert.ok(css.includes(`.demo-state-${state}`));
   }
   assert.match(css, /\.cinema-demo \.demo-seat-occupied:disabled/u);
-  assert.match(source, /disabled=\{seat\.occupied && !pressed\}/u);
-  assert.match(source, /aria-pressed=\{pressed\}/u);
+  assert.match(source, /disabled=\{pending \|\| abandoned \|\| \(seat\.occupied && !pressed\)\}/u);
+  assert.match(source, /aria-pressed=\{pressed \|\| abandoned\}/u);
+  assert.match(source, /seat\.selected && seat\.blocked && !seat\.ownedByCurrentFlow/u);
 });
