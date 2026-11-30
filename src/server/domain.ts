@@ -1,0 +1,38 @@
+// Valores de dominio compartidos por esquema, datos de demostración y reglas.
+export const SEAT_TYPE = {
+  STANDARD: "estandar",
+  PREFERRED: "preferencial",
+} as const;
+export type SeatType = (typeof SEAT_TYPE)[keyof typeof SEAT_TYPE];
+
+// Supuesto IA (RN-005): el precio es la base de la función más un recargo por tipo de asiento.
+export const SEAT_SURCHARGE_CENTS: Record<SeatType, number> = {
+  [SEAT_TYPE.STANDARD]: 0,
+  [SEAT_TYPE.PREFERRED]: 200,
+};
+
+export const SHOWTIME_FORMAT = {
+  TWO_D: "2D",
+  THREE_D: "3D",
+} as const;
+export type ShowtimeFormat = (typeof SHOWTIME_FORMAT)[keyof typeof SHOWTIME_FORMAT];
+
+export const BASE_PRICE_CENTS: Record<ShowtimeFormat, number> = {
+  [SHOWTIME_FORMAT.TWO_D]: 500,
+  [SHOWTIME_FORMAT.THREE_D]: 700,
+};
+
+export const RESERVATION_STATUS = {
+  CONFIRMED: "confirmada",
+  PAYMENT_REJECTED: "pago_rechazado",
+} as const;
+export type ReservationStatus = (typeof RESERVATION_STATUS)[keyof typeof RESERVATION_STATUS];
+
+export const PAYMENT_METHOD = {
+  DIGITAL: "digital",
+  BOX_OFFICE: "caja",
+} as const;
+export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
+
+// Días de cartelera generados a partir de hoy.
+export const SCHEDULE_DAYS = 7;

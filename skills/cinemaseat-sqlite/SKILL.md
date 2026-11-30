@@ -17,12 +17,13 @@ Carga al modificar conexiones, configuración o consultas SQLite de CinemaSeat.
 - Abre bajo demanda, ejecuta la comprobación real y cierra en `finally`; no abras durante imports/build.
 - Conserva archivos persistentes fuera de `public/`. Acepta rutas solo desde configuración confiable; rechaza valores vacíos.
 - No expongas rutas ni excepciones por HTTP; evita caché en salud.
-- Parametriza valores futuros; no inventes esquema, reservas, TTL ni política WAL.
+- Parametriza todos los valores. El esquema, el TTL y la concurrencia acordados están en [supuestos IA](../../docs/decisions/supuestos-ia.md); no inventes otros ni una política WAL.
 - Trata `NOASSERTION` como ausencia de una licencia de proyecto elegida, no como una concesión.
 
 ## Decision Gates
 
 - ¿Solo salud técnica? Usa `SELECT 1`, sin tablas ni escrituras de negocio.
+- ¿Datos de negocio? Usa `withDatabase`, que garantiza esquema y datos de demostración.
 - ¿Cambian reglas, concurrencia, driver o despliegue? Detente y solicita acuerdo verificable.
 
 ## Execution Steps

@@ -1,0 +1,31 @@
+# Decisiones y supuestos de la IA
+
+El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. Cada hueco que la IA rellenó queda registrado aquí como supuesto. Así, las inconsistencias son visibles y trazables, que es el objetivo didáctico del [README](../../README.md).
+
+## Cómo leer este registro
+
+1. **Decisiones del equipo:** las acordó una persona del equipo antes de implementar.
+2. **Supuestos de la IA:** los eligió el asistente porque el requisito no los define. Cualquiera puede revisarse.
+3. Cada supuesto indica el requisito ambiguo y el lugar del código donde se aplica.
+
+## Decisiones del equipo
+
+| Tema | Decisión acordada | Requisitos |
+| --- | --- | --- |
+| Ambigüedades | Implementar literalmente y documentar cada suposición | Todos |
+| Selección temporal | Bloqueo con TTL fijo de 10 minutos y liberación automática | RF-014, RF-018 |
+| Dos personas eligen el mismo asiento | **Vulnerable a propósito**: se comprueba y después se escribe, sin bloqueo ni restricción única | RNF-005, RNF-007 |
+| Disponibilidad "en tiempo real" | Consulta periódica cada pocos segundos (*polling*) | RF-008, RNF-006 |
+
+## Supuestos de la IA: datos de demostración
+
+| Requisito ambiguo | Supuesto | Dónde |
+| --- | --- | --- |
+| PRD §3: "los datos se precargan" | Se crean solos en el primer acceso de negocio a SQLite, sin comando aparte ni interfaz de administración | `src/server/schema.ts` |
+| RF-001: "películas disponibles" | 12 películas ficticias, siempre en cartelera; ninguna entra ni sale de cartelera | `src/server/demo-data.ts` |
+| RF-005, RF-006: "horarios" y "fecha" | 3 salas con 5 horarios diarios (12:00 a 22:00) durante los próximos 7 días. Las funciones de días nuevos se generan al avanzar la fecha; las antiguas se conservan | `src/server/schema.ts` |
+| RF-007: "información de la sala" | Una sala es un nombre y una cuadrícula de filas (A, B, C…) por número de asiento, sin pasillos ni asientos para movilidad reducida | `src/server/demo-data.ts` |
+| RN-005: "características de la función y de los asientos" | Precio base por formato (2D $5,00; 3D $7,00) más $2,00 por asiento preferencial (las dos últimas filas). Sin días de descuento ni tarifas por edad | `src/server/domain.ts` |
+| RF-009, RF-010: asientos ocupados | Cada función nueva nace con cerca del 10 % de asientos ocupados por una reserva de demostración pagada en caja, para que el mapa no esté vacío | `src/server/schema.ts` |
+| Horas | Se usa la hora local del servidor, sin zona horaria explícita | `src/server/dates.ts` |
+| Evolución del esquema | `PRAGMA user_version` (versión 1), sin sistema de migraciones | `src/server/schema.ts` |
