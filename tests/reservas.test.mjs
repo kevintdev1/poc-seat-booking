@@ -101,7 +101,7 @@ test("RF-024: el pago en caja confirma la reserva con pago pendiente", { timeout
   assert.match(receipt.html, /en la caja del cine/u);
 });
 
-test("RF-022: entradas inválidas, selección vacía o vencida", { timeout: 30_000 }, async () => {
+test("RF-022: entradas inválidas y selección vacía o quitada", { timeout: 30_000 }, async () => {
   const showtimeId = showtimeIds[2];
   assert.equal((await api(server, "/api/reservas", { method: "POST", body: { showtimeId } })).status, 400);
   assert.equal((await pay(showtimeId, undefined, "tarjeta")).status, 400);
@@ -111,11 +111,11 @@ test("RF-022: entradas inválidas, selección vacía o vencida", { timeout: 30_0
   const { cookie } = await hold(showtimeId, seat.id);
   assert.equal((await pay(999_999, cookie)).status, 404);
 
-  withDatabase((database) => database.prepare("UPDATE seat_holds SET expires_at = ? WHERE seat_id = ?")
-    .run(new Date(Date.now() - 1000).toISOString(), seat.id));
-  const expired = await pay(showtimeId, cookie);
-  assert.equal(expired.status, 409);
-  assert.deepEqual(expired.body, { error: "seleccion_vacia" });
+  // Los bloqueos no caducan: la única forma de vaciar la selección es quitarla.
+  await api(server, `/api/funciones/${showtimeId}/bloqueos`, { method: "DELETE", cookie });
+  const removed = await pay(showtimeId, cookie);
+  assert.equal(removed.status, 409);
+  assert.deepEqual(removed.body, { error: "seleccion_vacia" });
 });
 
 test("RN-002: quien paga después de que el asiento se confirmó recibe 409", { timeout: 30_000 }, async () => {

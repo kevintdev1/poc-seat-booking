@@ -6,7 +6,7 @@ import { audit, sessionTag } from "./audit";
 import { localDateTime } from "./dates";
 import { withDatabase } from "./db";
 import {
-  HOLD_TTL_MINUTES,
+  HOLD_NEVER_EXPIRES,
   RESERVATION_STATUS,
   SEAT_STATUS,
   SEAT_SURCHARGE_CENTS,
@@ -27,8 +27,6 @@ export interface SeatMap {
   showtimeId: number;
   seatsPerRow: number;
   seats: SeatView[];
-  // Vencimiento más próximo de los bloqueos propios (ISO UTC), o null si no hay.
-  holdExpiresAt: string | null;
 }
 
 export const HOLD_ERROR = {
@@ -39,7 +37,7 @@ export const HOLD_ERROR = {
 } as const;
 export type HoldError = (typeof HOLD_ERROR)[keyof typeof HOLD_ERROR];
 
-export type HoldResult = { ok: true; expiresAt: string } | { ok: false; error: HoldError };
+export type HoldResult = { ok: true } | { ok: false; error: HoldError };
 
 interface ShowtimeRow {
   id: number;
@@ -55,7 +53,7 @@ interface SeatRow {
   number: number;
   type: SeatType;
   occupied: number;
-  heldByMe: string | null;
+  heldByMe: number;
   heldByOthers: number;
 }
 
@@ -72,16 +70,15 @@ function seatRows(database: DatabaseSync, showtime: ShowtimeRow, sessionId: stri
     `SELECT st.id, st.row_label AS row, st.number, st.type,
        EXISTS (SELECT 1 FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id
                WHERE rs.seat_id = st.id AND rv.showtime_id = :showtimeId AND rv.status = :confirmed) AS occupied,
-       (SELECT min(h.expires_at) FROM seat_holds h WHERE h.seat_id = st.id AND h.showtime_id = :showtimeId
-          AND h.expires_at > :nowIso AND h.session_id = :sessionId) AS heldByMe,
        EXISTS (SELECT 1 FROM seat_holds h WHERE h.seat_id = st.id AND h.showtime_id = :showtimeId
-          AND h.expires_at > :nowIso AND h.session_id <> :sessionId) AS heldByOthers
+          AND h.session_id = :sessionId) AS heldByMe,
+       EXISTS (SELECT 1 FROM seat_holds h WHERE h.seat_id = st.id AND h.showtime_id = :showtimeId
+          AND h.session_id <> :sessionId) AS heldByOthers
      FROM seats st WHERE st.room_id = :roomId ORDER BY st.row_label, st.number`,
   ).all({
     showtimeId: showtime.id,
     roomId: showtime.roomId,
     sessionId,
-    nowIso: new Date().toISOString(),
     confirmed: RESERVATION_STATUS.CONFIRMED,
   }) as unknown as SeatRow[];
 }
@@ -100,7 +97,6 @@ export function getSeatMap(showtimeId: number, sessionId = ""): SeatMap | undefi
     const showtime = findShowtime(database, showtimeId);
     if (!showtime) return undefined;
     const rows = seatRows(database, showtime, sessionId);
-    const myExpirations = rows.flatMap((seat) => (seat.heldByMe && !seat.occupied ? [seat.heldByMe] : [])).sort();
     return {
       showtimeId,
       seatsPerRow: showtime.seatsPerRow,
@@ -112,7 +108,6 @@ export function getSeatMap(showtimeId: number, sessionId = ""): SeatMap | undefi
         priceCents: showtime.basePriceCents + SEAT_SURCHARGE_CENTS[seat.type],
         status: toStatus(seat),
       })),
-      holdExpiresAt: myExpirations[0] ?? null,
     };
   });
 }
@@ -134,18 +129,17 @@ export function holdSeat(showtimeId: number, seatId: number, sessionId: string):
       audit("bloqueo_rechazado", { ...label, motivo: HOLD_ERROR.SEAT_OCCUPIED });
       return { ok: false, error: HOLD_ERROR.SEAT_OCCUPIED };
     }
-    if (seat.heldByMe) return { ok: true, expiresAt: seat.heldByMe };
+    if (seat.heldByMe) return { ok: true };
 
-    const expiresAt = new Date(Date.now() + HOLD_TTL_MINUTES * 60_000).toISOString();
     database.prepare("INSERT INTO seat_holds (showtime_id, seat_id, session_id, expires_at) VALUES (?, ?, ?, ?)")
-      .run(showtimeId, seatId, sessionId, expiresAt);
+      .run(showtimeId, seatId, sessionId, HOLD_NEVER_EXPIRES);
     // heldByOthers no se usa para decidir: el registro deja ver el doble bloqueo del escenario.
-    audit("bloqueo_creado", { ...label, vence: expiresAt, bloqueado_por_otra_sesion: seat.heldByOthers ? "si" : "no" });
-    return { ok: true, expiresAt };
+    audit("bloqueo_creado", { ...label, vence: HOLD_NEVER_EXPIRES, bloqueado_por_otra_sesion: seat.heldByOthers ? "si" : "no" });
+    return { ok: true };
   });
 }
 
-// RF-012: quitar uno o todos los asientos propios de la selección.
+// RF-012: quitar uno o todos los asientos propios. Es la única forma de liberar un bloqueo sin comprar.
 export function releaseSeats(showtimeId: number, sessionId: string, seatId?: number): void {
   withDatabase((database) => {
     database.prepare(

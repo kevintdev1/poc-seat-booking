@@ -13,7 +13,7 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | Tema | Decisión acordada | Requisitos |
 | --- | --- | --- |
 | Ambigüedades | Implementar literalmente y documentar cada suposición | Todos |
-| Selección temporal | Bloqueo con TTL fijo de 10 minutos y liberación automática | RF-014, RF-018 |
+| Selección temporal | **Sin caducidad**: el asiento queda bloqueado si el usuario abandona. RF-014 dice "mientras realiza su reserva" sin definir cuándo termina ni cómo se detecta el abandono; leído literalmente, el sistema nunca sabe que la persona se fue. *Revisada el 29-11-2026: antes era un TTL de 10 minutos; se cambió para reproducir los bloqueos persistentes del README* | RF-014, RF-018 |
 | Dos personas eligen el mismo asiento | **Vulnerable a propósito**: se comprueba y después se escribe, sin bloqueo ni restricción única | RNF-005, RNF-007 |
 | Disponibilidad "en tiempo real" | Consulta periódica cada pocos segundos (*polling*) | RF-008, RNF-006 |
 
@@ -54,9 +54,9 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | Requisito ambiguo | Supuesto | Dónde |
 | --- | --- | --- |
 | Identidad del usuario (no definida; autenticación excluida) | Cada navegador recibe una cookie anónima `cinemaseat_sesion` (`HttpOnly`, `SameSite=Lax`, sin `Secure` porque la POC corre en `http`). Solo identifica bloqueos y reservas | `src/server/session.ts` |
-| RF-010: "disponibles, ocupados y seleccionados" | Solo existen esos tres estados. **Un asiento bloqueado por otra persona se muestra como "ocupado"**, aunque se libere a los 10 minutos | `src/server/seats.ts` |
+| RF-010: "disponibles, ocupados y seleccionados" | Solo existen esos tres estados. **Un asiento bloqueado por otra persona se muestra como "ocupado"**, aunque nunca se haya vendido | `src/server/seats.ts` |
 | RF-011, RN-003: "uno o varios", "los que necesite" | No hay límite de asientos por persona ni por función | `src/server/seats.ts` |
-| RF-014: "mantenerse disponibles mientras realiza su reserva" | Cada asiento se bloquea al pulsarlo, con su propio TTL de 10 minutos desde ese momento. Pulsar otro asiento no renueva los anteriores | `src/server/seats.ts` |
+| RF-014: "mantenerse disponibles mientras realiza su reserva" | Cada asiento se bloquea al pulsarlo y **no caduca nunca** (`vence = nunca`). Solo lo libera quitarlo o una compra aprobada; cerrar la pestaña o el navegador no libera nada | `src/server/seats.ts` |
 | RF-012: "modificar su selección" | Se quita un asiento volviéndolo a pulsar, o todos con "Quitar selección" | `src/app/ui/seat-map.tsx` |
 | RF-008, RNF-006: "tiempo real" | El mapa se consulta cada 5 segundos mientras la página está abierta, también en pestañas en segundo plano | `src/app/ui/seat-map.tsx` |
 | RNF-007: "integridad de las reservas" | **Escenario acordado:** al bloquear solo se comprueba que el asiento no esté en una reserva confirmada; los bloqueos ajenos no se vuelven a comprobar. Ver [reserva simultánea](../scenarios/ep-02-seleccion-concurrente.md) | `src/server/seats.ts` |
@@ -67,10 +67,10 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | --- | --- | --- |
 | RF-015, RF-021: "reservar" y "confirmación" | La reserva se crea al pagar, no antes: el PRD ordena "modalidad de pago → pago simulado → confirmación". Recibe un código `CS-XXXXXX` | `src/server/reservations.ts` |
 | RF-017: "resumen antes de su confirmación" | Página `/funciones/[id]/compra` con función, asientos, precio por asiento, total y hora de vencimiento | `src/app/ui/compra.tsx` |
-| RF-018: "navegar sin perder su selección" | La selección vive en el servidor (bloqueos), no en el navegador: se conserva al ir y volver mientras no venza el TTL | `src/server/seats.ts` |
+| RF-018: "navegar sin perder su selección" | La selección vive en el servidor (bloqueos), no en el navegador: se conserva al ir y volver, indefinidamente, mientras la cookie exista | `src/server/seats.ts` |
 | RF-023, RF-024: "modalidades de pago" | Solo "pago digital" y "pago en caja". No se piden datos de tarjeta (RNF-004) | `src/app/ui/checkout-form.tsx` |
 | RF-025: "simular el pago" | La persona elige el resultado ("aprobado" o "rechazado") y el servidor tarda 1,5 s, como una pasarela | `src/server/reservations.ts` |
 | RN-004, RN-006: "confirmada" y "compra válida" | Pago digital aprobado: reserva `confirmada`, asientos ocupados. **Pago en caja: también `confirmada` en el acto y sin vencimiento**, aunque nadie pague nunca en caja | `src/server/reservations.ts` |
-| RF-027: "actualizar el estado según el resultado" | Pago rechazado: queda una reserva `pago_rechazado` que no ocupa asientos. Los bloqueos siguen hasta su TTL para reintentar; cada intento crea una reserva nueva | `src/server/reservations.ts` |
+| RF-027: "actualizar el estado según el resultado" | Pago rechazado: queda una reserva `pago_rechazado` que no ocupa asientos. Los bloqueos se conservan para siempre (para reintentar o no); cada intento crea una reserva nueva | `src/server/reservations.ts` |
 | RF-021, RNF-004: confirmación y seguridad | Solo la sesión que pagó puede ver `/reservas/[codigo]`; para cualquier otra devuelve 404. No hay cancelación ni reembolso | `src/server/reservations.ts` |
 | RNF-007: "integridad" al pagar | **Escenario acordado:** se comprueba que los asientos sigan libres, se espera el pago simulado y después se escribe, sin transacción. Ver [reserva simultánea](../scenarios/ep-02-seleccion-concurrente.md) | `src/server/reservations.ts` |

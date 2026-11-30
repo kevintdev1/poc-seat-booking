@@ -29,8 +29,8 @@ test("RF-009 y RF-010: el mapa lista cada asiento con precio y estado, sin cach�
   const response = await api(server, `/api/funciones/${showtimeIds[0]}/asientos`);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  const { seats, holdExpiresAt } = response.body;
-  assert.equal(holdExpiresAt, null);
+  const { seats } = response.body;
+  assert.deepEqual(Object.keys(response.body).sort(), ["seats", "seatsPerRow", "showtimeId"]);
   assert.ok(seats.length >= 48);
   assert.ok(seats.some((seat) => seat.status === "ocupado"), "Hay ocupados de demostración");
   assert.ok(seats.some((seat) => seat.status === "disponible"));
@@ -43,18 +43,16 @@ test("RF-009 y RF-010: el mapa lista cada asiento con precio y estado, sin cach�
   assert.match(page.html, /aria-label="Fila A, asiento 1, /u);
 });
 
-test("RF-011, RF-012 y RF-014: bloquear, ver como propio, quitar y liberar", async () => {
+test("RF-011 y RF-012: bloquear, ver como propio y quitar", async () => {
   const showtimeId = showtimeIds[0];
   const seat = await firstAvailable(showtimeId);
   const created = await hold(showtimeId, seat.id);
   assert.equal(created.status, 201);
   assert.match(created.setCookie, /cinemaseat_sesion=[0-9a-f-]{36}; Path=\/; HttpOnly; SameSite=lax/iu);
-  const minutes = (Date.parse(created.body.expiresAt) - Date.now()) / 60_000;
-  assert.ok(minutes > 9 && minutes <= 10, `TTL de 10 minutos (${minutes})`);
+  assert.deepEqual(created.body, { seatId: seat.id }, "Sin hora de vencimiento: el bloqueo no caduca");
 
   const mine = await seatsOf(showtimeId, created.cookie);
   assert.equal(mine.seats.find((item) => item.id === seat.id).status, "seleccionado");
-  assert.equal(mine.holdExpiresAt, created.body.expiresAt);
   assert.equal(await statusOf(showtimeId, seat.id), "ocupado", "Supuesto IA: otra sesión lo ve ocupado");
 
   const removed = await api(server, `/api/funciones/${showtimeId}/bloqueos?seatId=${seat.id}`, { method: "DELETE", cookie: created.cookie });
@@ -67,14 +65,27 @@ test("RF-011, RF-012 y RF-014: bloquear, ver como propio, quitar y liberar", asy
   assert.equal(await statusOf(showtimeId, second.id), "disponible", "Quitar toda la selección");
 });
 
-test("RF-014: el bloqueo vencido se libera automáticamente", async () => {
+test("ESCENARIO ACORDADO (EP-01, RF-014): un bloqueo abandonado no caduca nunca", async () => {
   const showtimeId = showtimeIds[0];
   const seat = await firstAvailable(showtimeId);
   const { cookie } = await hold(showtimeId, seat.id);
+  const stored = () => withDatabase((database) => database.prepare("SELECT expires_at AS vence FROM seat_holds WHERE seat_id = ? AND showtime_id = ?")
+    .get(seat.id, showtimeId).vence);
+  assert.equal(stored(), "nunca");
+
+  // Aunque el registro tuviera una fecha pasada, el tiempo no libera el asiento.
   withDatabase((database) => database.prepare("UPDATE seat_holds SET expires_at = ? WHERE seat_id = ?")
-    .run(new Date(Date.now() - 1000).toISOString(), seat.id));
+    .run("2000-01-01T00:00:00.000Z", seat.id));
+  assert.equal(await statusOf(showtimeId, seat.id), "ocupado", "Otra persona sigue viéndolo ocupado");
+  assert.equal(await statusOf(showtimeId, seat.id, cookie), "seleccionado", "Quien abandonó puede continuar");
+  const resumed = await (await fetch(`${server.url}/funciones/${showtimeId}/compra`, { headers: { cookie } })).text();
+  assert.ok(resumed.includes(`Fila ${seat.row}, asiento ${seat.number}`), "Quien abandonó puede retomar el pago");
+  const withoutCookie = await getHtml(server, `/funciones/${showtimeId}/compra`);
+  assert.match(withoutCookie.html, /No tienes asientos seleccionados/u, "Sin su cookie (navegador cerrado) ya no los recupera");
+
+  // Solo quitarlo lo libera; sin esto el bloqueo afectaría a las pruebas siguientes.
+  await api(server, `/api/funciones/${showtimeId}/bloqueos`, { method: "DELETE", cookie });
   assert.equal(await statusOf(showtimeId, seat.id), "disponible");
-  assert.equal((await seatsOf(showtimeId, cookie)).holdExpiresAt, null);
 });
 
 test("RN-001 y RN-002: no se bloquean asientos ocupados, ajenos a la sala ni de funciones iniciadas", async () => {

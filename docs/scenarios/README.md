@@ -22,7 +22,7 @@ npm start                 # http://localhost:3000 — deja esta terminal visible
 
 | Escenario | Qué demuestra | Cómo se reproduce | Documento |
 | --- | --- | --- | --- |
-| **EP-01** Abandono del proceso | Los asientos de quien abandona quedan bloqueados 10 min y se ven "ocupados"; si cierra el navegador, pierde su propia selección | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
+| **EP-01** Abandono del proceso | Los asientos de quien abandona quedan bloqueados **para siempre** y se ven "ocupados"; si cierra el navegador, pierde su propia selección | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
 | **EP-02** Selección concurrente | Dos sesiones seleccionan el mismo asiento y, si pagan a la vez, **se vende dos veces** | `npm run ep02` o dos navegadores | [ep-02-seleccion-concurrente.md](ep-02-seleccion-concurrente.md) |
 | **EP-03** Catálogo sin paginación | 5.000 películas en una sola página: 8,5 MB de HTML y tiempo lineal con el volumen | `npm run ep03` o DevTools | [ep-03-catalogo-sin-paginacion.md](ep-03-catalogo-sin-paginacion.md) |
 
@@ -43,13 +43,13 @@ Cada fila es una consecuencia observable de un requisito ambiguo. **Tipo**: *aco
 
 | # | Hallazgo | Requisito de origen | Tipo | Cómo verlo |
 | --- | --- | --- | --- | --- |
-| H-05 | Quien abandona deja los asientos bloqueados 10 min | RF-014 sin duración ni política de abandono | Acordado (TTL) | EP-01 |
+| H-05 | Quien abandona deja los asientos bloqueados **para siempre** | RF-014 "mientras realiza su reserva" sin duración ni política de abandono | Acordado (sin caducidad) | EP-01 |
 | H-06 | Un asiento "en proceso" se ve igual que uno vendido ("×") | RF-010 solo define tres estados | Supuesto | EP-01 paso 4 |
-| H-07 | Al cerrar el navegador, la persona ve **sus** asientos como ocupados y no los recupera | Identidad no definida; cookie de sesión | Supuesto | EP-01, variante "navegador completo" |
-| H-08 | Se paga solo una parte de lo elegido, sin aviso | RF-014: cada asiento vence por su cuenta | Supuesto | EP-01, variante "selección escalonada" |
+| H-07 | Al cerrar el navegador, la persona ve **sus** asientos como ocupados y no los recupera nunca | Identidad no definida; cookie de sesión | Supuesto | EP-01, variante "navegador completo" |
+| H-08 | Una función aparece "Agotada" sin haber vendido nada: los bloqueos abandonados se acumulan | RF-014 sin caducidad + RF-008 cuenta bloqueos | Acordado + supuesto | EP-01, variante "abandonos acumulados" |
 | H-09 | "Pago en caja" ocupa asientos **para siempre** | RN-004 y RN-006 no dicen si caja confirma ni cuándo vence | Supuesto | EP-01, variante "pago en caja" |
-| H-10 | Un pago rechazado deja una reserva fallida y los asientos bloqueados; cada reintento crea otra reserva | RF-027 "actualizar el estado" sin estados definidos | Supuesto | Paga con "Rechazado" y mira `/reservas/<código>` |
-| H-11 | Una sola persona puede bloquear la sala entera durante 10 min | RN-003 "los asientos que necesite": sin límite | Supuesto | Pulsa muchas butacas en una sesión y mira la otra |
+| H-10 | Un pago rechazado deja una reserva fallida y los asientos bloqueados para siempre; cada reintento crea otra reserva | RF-027 "actualizar el estado" sin estados definidos | Supuesto | Paga con "Rechazado" y mira `/reservas/<código>` |
+| H-11 | Una sola persona puede bloquear la sala entera, para siempre | RN-003 "los asientos que necesite": sin límite | Supuesto | Pulsa muchas butacas en una sesión y mira la otra |
 
 ### Catálogo, búsqueda y disponibilidad
 
@@ -78,7 +78,7 @@ Cada fila es una consecuencia observable de un requisito ambiguo. **Tipo**: *aco
 **Del equipo** (acordadas antes de implementar):
 
 1. Implementar los requisitos literalmente y documentar cada supuesto.
-2. Bloqueo de asientos con TTL fijo de 10 minutos y liberación automática.
+2. Bloqueo de asientos **sin caducidad**: si la persona abandona, el asiento queda bloqueado (revisada el 29-11-2026; antes, TTL de 10 minutos).
 3. Concurrencia **vulnerable a propósito**: comprobar y después escribir, sin bloqueo ni restricción única.
 4. Disponibilidad "en tiempo real" mediante consulta periódica cada 5 segundos.
 

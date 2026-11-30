@@ -7,7 +7,7 @@ import { cn } from "cn";
 import type { SeatMap as SeatMapData, SeatView } from "@/server/seats";
 import { Alert, AlertDescription } from "@/app/ui/components/ui/alert";
 import { Button } from "@/app/ui/components/ui/button";
-import { formatClock, formatPrice, formatSeatType } from "@/app/ui/lib/format";
+import { formatPrice, formatSeatType } from "@/app/ui/lib/format";
 
 // Decisión del equipo (RF-008, RNF-006): consulta periódica en lugar de tiempo real.
 const POLL_INTERVAL_MS = 5_000;
@@ -160,11 +160,9 @@ export function SeatMap({ initialMap, continueAction }: SeatMapProps) {
             ? "Asientos seleccionados: 0."
             : `Asientos seleccionados: ${selected.length} · ${selected.map((seat) => `${seat.row}${seat.number}`).join(", ")} · Total ${formatPrice(total)}`}
         </p>
-        {map.holdExpiresAt && (
-          <p className="text-sm text-muted-foreground">
-            Apartamos tus asientos hasta las <span suppressHydrationWarning>{formatClock(map.holdExpiresAt)}</span>.
-            Después se liberan automáticamente.
-          </p>
+        {selected.length > 0 && (
+          // RF-014 literal: "mientras realiza su reserva", sin plazo. El bloqueo no caduca.
+          <p className="text-sm text-muted-foreground">Apartamos tus asientos mientras realizas tu reserva.</p>
         )}
         <div className="flex flex-wrap gap-3">
           {selected.length > 0 && continueAction}

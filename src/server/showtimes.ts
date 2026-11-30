@@ -37,7 +37,7 @@ export interface ShowtimeDetail extends ShowtimeSummary {
   hasStarted: boolean;
 }
 
-// Supuesto IA (RF-008): disponibles = capacidad − asientos de reservas confirmadas − bloqueos vigentes.
+// Supuesto IA (RF-008): disponibles = capacidad − asientos de reservas confirmadas − bloqueos (que no caducan).
 // Cuenta bloqueos, no asientos distintos: si dos personas bloquean el mismo asiento, se descuenta dos veces.
 const SHOWTIME_COLUMNS = `
   s.id, s.starts_at AS startsAt, s.format, s.base_price_cents AS basePriceCents,
@@ -45,21 +45,16 @@ const SHOWTIME_COLUMNS = `
   r.rows * r.seats_per_row
     - (SELECT count(*) FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id
        WHERE rv.showtime_id = s.id AND rv.status = :confirmed)
-    - (SELECT count(*) FROM seat_holds h WHERE h.showtime_id = s.id AND h.expires_at > :nowIso) AS available`;
-
-function now() {
-  const date = new Date();
-  return { date, nowIso: date.toISOString(), nowLocal: localDateTime(date) };
-}
+    - (SELECT count(*) FROM seat_holds h WHERE h.showtime_id = s.id) AS available`;
 
 function listForDate(database: DatabaseSync, movieId: number, date: string): ShowtimeSummary[] {
-  const { nowIso, nowLocal } = now();
+  const nowLocal = localDateTime(new Date());
   // RN-001: solo funciones que aún no empiezan.
   const rows = database.prepare(
     `SELECT ${SHOWTIME_COLUMNS} FROM showtimes s JOIN rooms r ON r.id = s.room_id
      WHERE s.movie_id = :movieId AND s.starts_at LIKE :day AND s.starts_at > :nowLocal
      ORDER BY s.starts_at, r.name`,
-  ).all({ movieId, day: `${date} %`, nowLocal, nowIso, confirmed: RESERVATION_STATUS.CONFIRMED }) as unknown as ShowtimeDetail[];
+  ).all({ movieId, day: `${date} %`, nowLocal, confirmed: RESERVATION_STATUS.CONFIRMED }) as unknown as ShowtimeDetail[];
   return rows.map(({ id, startsAt, format, basePriceCents, roomName, capacity, available }) =>
     ({ id, startsAt, format, basePriceCents, roomName, capacity, available }));
 }
@@ -74,12 +69,12 @@ export function getMovieSchedule(movieId: number, requestedDate: string): MovieS
 
 export function getShowtime(id: number): ShowtimeDetail | undefined {
   return withDatabase((database) => {
-    const { nowIso, nowLocal } = now();
+    const nowLocal = localDateTime(new Date());
     const row = database.prepare(
       `SELECT ${SHOWTIME_COLUMNS}, m.id AS movieId, m.title AS movieTitle
        FROM showtimes s JOIN rooms r ON r.id = s.room_id JOIN movies m ON m.id = s.movie_id
        WHERE s.id = :id`,
-    ).get({ id, nowIso, confirmed: RESERVATION_STATUS.CONFIRMED }) as ShowtimeDetail | undefined;
+    ).get({ id, confirmed: RESERVATION_STATUS.CONFIRMED }) as ShowtimeDetail | undefined;
     return row && {
       ...row,
       preferredSurchargeCents: SEAT_SURCHARGE_CENTS[SEAT_TYPE.PREFERRED],

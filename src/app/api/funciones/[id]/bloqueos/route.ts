@@ -12,7 +12,7 @@ const STATUS_BY_ERROR = {
   [HOLD_ERROR.SEAT_OCCUPIED]: 409,
 };
 
-// RF-011, RF-014: bloquea un asiento para esta sesión durante el TTL acordado.
+// RF-011, RF-014: bloquea un asiento para esta sesión, sin caducidad (decisión del equipo).
 export async function POST(request: Request, { params }: RouteContext<"/api/funciones/[id]/bloqueos">) {
   try {
     const showtimeId = parseId((await params).id);
@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/func
 
     const result = holdSeat(showtimeId, seatId, await ensureSessionId());
     return result.ok
-      ? json({ seatId, expiresAt: result.expiresAt }, 201)
+      ? json({ seatId }, 201)
       : json({ error: result.error }, STATUS_BY_ERROR[result.error]);
   } catch {
     return errorResponse();

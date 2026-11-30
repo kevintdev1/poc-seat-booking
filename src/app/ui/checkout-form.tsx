@@ -10,7 +10,7 @@ import { Button } from "@/app/ui/components/ui/button";
 import { formatPrice } from "@/app/ui/lib/format";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  seleccion_vacia: "Tu selección venció o está vacía. Vuelve a elegir tus asientos.",
+  seleccion_vacia: "No tienes asientos seleccionados. Vuelve a elegirlos en el mapa.",
   asientos_no_disponibles: "Alguno de tus asientos ya fue comprado. Vuelve al mapa y elige otros.",
   funcion_no_disponible: "Esta función ya comenzó y no admite reservas.",
   funcion_no_encontrada: "Esta función ya no existe.",

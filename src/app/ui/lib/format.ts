@@ -18,11 +18,6 @@ export function formatWeekday(value: string): string {
   return new Intl.DateTimeFormat("es-EC", { weekday: "short" }).format(parseLocal(value));
 }
 
-// Hora local de un instante ISO (vencimiento de bloqueos).
-export function formatClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-}
-
 // El dominio guarda "estandar" sin tilde; la interfaz lo muestra bien escrito.
 export function formatSeatType(type: string): string {
   return type === "estandar" ? "estándar" : type;

@@ -10,7 +10,7 @@ import { SeatSummary } from "@/app/ui/components/seat-summary";
 import { SiteShell } from "@/app/ui/components/site-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/app/ui/components/ui/alert";
 import { Button } from "@/app/ui/components/ui/button";
-import { formatClock, formatLongDate, formatPrice, formatTime } from "@/app/ui/lib/format";
+import { formatLongDate, formatPrice, formatTime } from "@/app/ui/lib/format";
 
 export const metadata: Metadata = { title: "CinemaSeat | Tu reserva" };
 
@@ -33,8 +33,8 @@ export default async function Reserva({ params }: PageProps<"/reservas/[codigo]"
         </AlertTitle>
         <AlertDescription className="text-base">
           {rejected
-            ? reservation.holdExpiresAt
-              ? `No se cobró nada. Tus asientos siguen apartados hasta las ${formatClock(reservation.holdExpiresAt)}.`
+            ? reservation.seatsStillHeld
+              ? "No se cobró nada. Tus asientos siguen apartados mientras realizas tu reserva."
               : "No se cobró nada. Tus asientos ya no están apartados."
             : boxOffice
               ? `Paga ${formatPrice(reservation.totalCents)} en la caja del cine antes de la función y muestra este código.`
@@ -56,7 +56,7 @@ export default async function Reserva({ params }: PageProps<"/reservas/[codigo]"
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        {rejected && reservation.holdExpiresAt && (
+        {rejected && reservation.seatsStillHeld && (
           <Button asChild size="lg" className="h-auto min-h-11 px-6 py-3 text-base">
             <Link href={`/funciones/${reservation.showtimeId}/compra`}>Intentar de nuevo</Link>
           </Button>

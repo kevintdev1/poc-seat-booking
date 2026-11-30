@@ -78,7 +78,7 @@ La conexión se abre bajo demanda y se cierra en cada operación, sin abrir arch
 
 `GET /api/health` usa runtime Node.js y ejecución dinámica: devuelve 200 con `{"status":"ok","database":"sqlite"}` o 503 con `{"status":"error","database":"unavailable"}`, sin detalles internos y con `Cache-Control: no-store`. Es salud técnica; las API de negocio están en el [ámbito API](../src/app/api/AGENTS.md). Hay 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago), sobre producción después del build; no hay runner Playwright instalado. Los comandos reales están en el [README](../README.md#comprobar-y-ejecutar-producción).
 
-**El recorrido principal de compra simulada está implementado, leyendo literalmente los RF y RNF.** Se aplican paleta oscura y tipografía de la [guía visual](../design/system.md). Hay esquema, datos de demostración, bloqueo con TTL de 10 minutos, pago simulado y reservas; no hay autenticación, migraciones ni WAL. React Compiler y Cache Components no están habilitados. El despliegue y las decisiones funcionales siguen pendientes; las comprobaciones de infraestructura no acreditan los RF ni RNF.
+**El recorrido principal de compra simulada está implementado, leyendo literalmente los RF y RNF.** Se aplican paleta oscura y tipografía de la [guía visual](../design/system.md). Hay esquema, datos de demostración, bloqueo de asientos sin caducidad, pago simulado y reservas; no hay autenticación, migraciones ni WAL. React Compiler y Cache Components no están habilitados. El despliegue y las decisiones funcionales siguen pendientes; las comprobaciones de infraestructura no acreditan los RF ni RNF.
 
 ## 10. Decisiones funcionales
 

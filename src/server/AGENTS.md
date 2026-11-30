@@ -57,7 +57,7 @@ Lee la skill completa ANTES de la acción.
 | [demo-data.ts](demo-data.ts) | Películas, salas y horarios ficticios de demostración |
 | [catalog.ts](catalog.ts) | Cartelera, búsqueda y ficha de película |
 | [showtimes.ts](showtimes.ts) | Fechas, horarios, disponibilidad y detalle de función |
-| [seats.ts](seats.ts) | Mapa de asientos, bloqueos con TTL y liberación (escenario de reserva simultánea) |
+| [seats.ts](seats.ts) | Mapa de asientos, bloqueos sin caducidad y liberación manual (escenarios EP-01 y EP-02) |
 | [reservations.ts](reservations.ts) | Resumen, pago simulado, reserva y confirmación (escenario de reserva simultánea) |
 | [session.ts](session.ts) | Cookie anónima de sesión; solo se escribe desde Route Handlers |
 | [domain.ts](domain.ts) | Constantes de dominio: tipos de asiento, precios, estados y métodos de pago |

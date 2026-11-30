@@ -19,15 +19,15 @@ const QUERIES = {
       (SELECT count(*) FROM showtimes) AS funciones,
       (SELECT count(*) FROM seats) AS asientos,
       (SELECT count(*) FROM reservations WHERE session_id <> 'demo') AS reservas_de_usuarios,
-      (SELECT count(*) FROM seat_holds WHERE expires_at > :now) AS bloqueos_vigentes`,
+      (SELECT count(*) FROM seat_holds) AS bloqueos_vigentes`,
   // Asientos vendidos más de una vez (EP-02).
   duplicados: `SELECT rv.showtime_id AS funcion, st.row_label || st.number AS asiento, count(*) AS ventas,
       group_concat(rv.code, ', ') AS codigos
     FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id JOIN seats st ON st.id = rs.seat_id
     WHERE rv.status = 'confirmada' GROUP BY rv.showtime_id, rs.seat_id HAVING count(*) > 1`,
-  // Últimos bloqueos y si siguen vigentes (EP-01).
+  // Últimos bloqueos (EP-01). No caducan: siguen ahí hasta que alguien los quita o compra.
   bloqueos: `SELECT h.showtime_id AS funcion, st.row_label || st.number AS asiento, substr(h.session_id, 1, 8) AS sesion,
-      h.expires_at AS vence, CASE WHEN h.expires_at > :now THEN 'vigente' ELSE 'vencido' END AS estado
+      h.expires_at AS vence
     FROM seat_holds h JOIN seats st ON st.id = h.seat_id ORDER BY h.id DESC LIMIT 30`,
   // Últimas reservas hechas por personas, no por los datos de demostración.
   reservas: `SELECT code AS codigo, showtime_id AS funcion, status AS estado, payment_method AS metodo,
@@ -42,7 +42,7 @@ if (!existsSync(values.base)) throw new Error(`No existe ${values.base}. Abre la
 
 const database = new DatabaseSync(values.base, { readOnly: true });
 try {
-  const rows = database.prepare(sql).all(sql.includes(":now") ? { now: new Date().toISOString() } : {});
+  const rows = database.prepare(sql).all();
   console.log(`${name} · ${values.base}`);
   if (rows.length === 0) console.log(name === "duplicados" ? "Ningún asiento vendido dos veces." : "Sin resultados.");
   else console.table(rows.map((row) => ({ ...row })));

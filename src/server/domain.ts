@@ -34,8 +34,10 @@ export const PAYMENT_METHOD = {
 } as const;
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
 
-// Decisión del equipo (RF-014): bloqueo con TTL fijo y liberación automática.
-export const HOLD_TTL_MINUTES = 10;
+// Decisión del equipo (RF-014 dice "mientras realiza su reserva" sin plazo ni regla de abandono):
+// el bloqueo NO caduca. Solo lo libera la persona al quitar el asiento o una compra aprobada.
+// Se guarda "nunca" en seat_holds.expires_at para conservar el esquema versión 1.
+export const HOLD_NEVER_EXPIRES = "nunca";
 
 // Estados visibles de un asiento (RF-010).
 export const SEAT_STATUS = {

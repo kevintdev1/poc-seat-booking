@@ -113,7 +113,7 @@ La [guía de demostración](docs/scenarios/README.md) reúne los 18 hallazgos, c
 | Escenario del propósito | Estado en la aplicación |
 | --- | --- |
 | Reserva simultánea del mismo asiento | **Reproducible**, acordado con el equipo: [EP-02](docs/scenarios/ep-02-seleccion-concurrente.md), `npm run ep02` |
-| Asientos bloqueados tras abandonar | **Reproducible**: bloqueo de 10 minutos visto como "ocupado"; "pago en caja" ocupa los asientos sin vencimiento: [EP-01](docs/scenarios/ep-01-abandono.md), `npm run ep01` |
-| Gestión inadecuada de reservas temporales | **Reproducible**: cada asiento vence por su cuenta y se paga solo una parte de lo elegido: [EP-01](docs/scenarios/ep-01-abandono.md), variante "selección escalonada" |
+| Asientos bloqueados tras abandonar | **Reproducible**: el bloqueo no caduca nunca y se ve como "ocupado"; "pago en caja" ocupa los asientos sin vencimiento: [EP-01](docs/scenarios/ep-01-abandono.md), `npm run ep01` |
+| Gestión inadecuada de reservas temporales | **Reproducible**: no hay reserva temporal, solo bloqueos permanentes; las funciones se agotan sin ventas: [EP-01](docs/scenarios/ep-01-abandono.md), variante "abandonos acumulados" |
 | Deficiencias de búsqueda y filtrado | Presente: buscar "orbita" no encuentra "Órbita cero" (`LIKE` de SQLite) |
 | Carga excesiva de películas | **Reproducible**: 5.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |

@@ -31,7 +31,6 @@ export interface Checkout {
   showtimeId: number;
   seats: PricedSeat[];
   totalCents: number;
-  holdExpiresAt: string | null;
 }
 
 export interface ReservationDetail {
@@ -45,7 +44,8 @@ export interface ReservationDetail {
   roomName: string;
   format: string;
   seats: PricedSeat[];
-  holdExpiresAt: string | null;
+  // Tras un pago rechazado: si la sesión conserva sus bloqueos (no caducan) para reintentar.
+  seatsStillHeld: boolean;
 }
 
 export const CHECKOUT_ERROR = {
@@ -62,22 +62,20 @@ export type CheckoutResult =
 
 interface HeldSeatRow extends Omit<PricedSeat, "priceCents"> {
   basePriceCents: number;
-  expiresAt: string;
   occupied: number;
 }
 
-// Asientos con bloqueo vigente de esta sesión, con precio (RN-005) y si ya están confirmados para otra reserva.
+// Asientos bloqueados por esta sesión (los bloqueos no caducan), con precio (RN-005) y si ya están confirmados para otra reserva.
 function heldSeats(database: DatabaseSync, showtimeId: number, sessionId: string): HeldSeatRow[] {
   return database.prepare(
     `SELECT st.id, st.row_label AS row, st.number, st.type, s.base_price_cents AS basePriceCents,
-       min(h.expires_at) AS expiresAt,
        EXISTS (SELECT 1 FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id
                WHERE rs.seat_id = st.id AND rv.showtime_id = s.id AND rv.status = :confirmed) AS occupied
      FROM seat_holds h JOIN seats st ON st.id = h.seat_id JOIN showtimes s ON s.id = h.showtime_id
-     WHERE h.showtime_id = :showtimeId AND h.session_id = :sessionId AND h.expires_at > :nowIso
+     WHERE h.showtime_id = :showtimeId AND h.session_id = :sessionId
      GROUP BY st.id ORDER BY st.row_label, st.number`,
   ).all({
-    showtimeId, sessionId, nowIso: new Date().toISOString(), confirmed: RESERVATION_STATUS.CONFIRMED,
+    showtimeId, sessionId, confirmed: RESERVATION_STATUS.CONFIRMED,
   }) as unknown as HeldSeatRow[];
 }
 
@@ -91,14 +89,8 @@ const total = (seats: PricedSeat[]) => seats.reduce((sum, seat) => sum + seat.pr
 // RF-016, RF-017: resumen de la selección vigente antes de pagar.
 export function getCheckout(showtimeId: number, sessionId = ""): Checkout {
   return withDatabase((database) => {
-    const rows = heldSeats(database, showtimeId, sessionId).filter((seat) => !seat.occupied);
-    const seats = priced(rows);
-    return {
-      showtimeId,
-      seats,
-      totalCents: total(seats),
-      holdExpiresAt: rows.map((seat) => seat.expiresAt).sort()[0] ?? null,
-    };
+    const seats = priced(heldSeats(database, showtimeId, sessionId).filter((seat) => !seat.occupied));
+    return { showtimeId, seats, totalCents: total(seats) };
   });
 }
 
@@ -153,7 +145,7 @@ export async function checkout(
     ).run(code, showtimeId, sessionId, status, paymentMethod, total(checked), new Date().toISOString()).lastInsertRowid;
     const insertSeat = database.prepare("INSERT INTO reservation_seats (reservation_id, seat_id, price_cents) VALUES (?, ?, ?)");
     for (const seat of checked) insertSeat.run(reservationId, seat.id, seat.priceCents);
-    // Rechazado: los bloqueos siguen vigentes hasta su TTL para poder reintentar.
+    // Rechazado: los bloqueos se conservan (no caducan) para poder reintentar o abandonar.
     if (approved) {
       database.prepare("DELETE FROM seat_holds WHERE showtime_id = ? AND session_id = ?").run(showtimeId, sessionId);
     }
@@ -171,7 +163,7 @@ export function getReservation(code: string, sessionId = ""): ReservationDetail 
        FROM reservations rv JOIN showtimes s ON s.id = rv.showtime_id
        JOIN movies m ON m.id = s.movie_id JOIN rooms r ON r.id = s.room_id
        WHERE rv.code = ? AND rv.session_id = ?`,
-    ).get(code, sessionId) as (Omit<ReservationDetail, "seats" | "holdExpiresAt"> & { id: number }) | undefined;
+    ).get(code, sessionId) as (Omit<ReservationDetail, "seats" | "seatsStillHeld"> & { id: number }) | undefined;
     if (!reservation) return undefined;
     const { id: reservationId, ...detail } = reservation;
 
@@ -180,9 +172,8 @@ export function getReservation(code: string, sessionId = ""): ReservationDetail 
        FROM reservation_seats rs JOIN seats st ON st.id = rs.seat_id
        WHERE rs.reservation_id = ? ORDER BY st.row_label, st.number`,
     ).all(reservationId) as unknown as PricedSeat[];
-    const holdExpiresAt = detail.status === RESERVATION_STATUS.PAYMENT_REJECTED
-      ? heldSeats(database, detail.showtimeId, sessionId).map((seat) => seat.expiresAt).sort()[0] ?? null
-      : null;
-    return { ...detail, seats: seats.map((seat) => ({ ...seat })), holdExpiresAt };
+    const seatsStillHeld = detail.status === RESERVATION_STATUS.PAYMENT_REJECTED
+      && heldSeats(database, detail.showtimeId, sessionId).length > 0;
+    return { ...detail, seats: seats.map((seat) => ({ ...seat })), seatsStillHeld };
   });
 }
