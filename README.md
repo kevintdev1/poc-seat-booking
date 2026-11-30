@@ -14,7 +14,7 @@ De esta manera, el proyecto busca demostrar de forma práctica la importancia de
 
 ## Base técnica: inicio rápido
 
-La base conecta SQLite e incluye un inicio mínimo de CinemaSeat con la paleta oscura y tipografía de nuestra guía visual, aplicadas mediante las variables de shadcn. La bienvenida y su enlace interno «Conoce el proyecto» no implementan cartelera ni reservas.
+La aplicación implementa el recorrido completo: cartelera → película y función → sala → selección de asientos → modalidad de pago → pago simulado → confirmación. Usa la paleta oscura y la tipografía de nuestra guía visual mediante las variables de shadcn. Los datos de demostración (5.000 películas ficticias, de las que 12 tienen funciones; 3 salas y funciones para 7 días) se crean solos en SQLite la primera vez que se abre la cartelera. `CINEMASEAT_CATALOG_SIZE` cambia el volumen de películas (ver [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md)).
 
 Requisitos: **Node.js 24.21.0 o superior dentro de la rama 24.x** y **npm 11.x**. El equipo trabaja desde `develop`; `main` sigue siendo la línea estable.
 
@@ -69,9 +69,10 @@ Las pruebas HTTP requieren un build previo y usan archivos SQLite temporales ais
 - [ ] Otra persona reproduce la instalación con `npm ci` en una copia limpia, usando Node.js 24.21 de la rama 24 y npm 11.
 - [ ] En ese entorno ejecuta lint, tipos, build, pruebas y auditoría; registra resultados y cualquier hallazgo.
 - [ ] Con el servidor iniciado, comprueba `/` (inicio CinemaSeat), `/ui` (404, carpeta interna) y `/api/health` (200 y JSON indicado abajo).
+- [ ] Recorre la compra completa en el navegador: `/cartelera` → película → función → asientos → pago → confirmación, en móvil y escritorio, con teclado.
 - [ ] Revisa dependencias y lockfile, configuración y aliases, y separación UI/API/servidor siguiendo [REVIEW.md](REVIEW.md).
 
-Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y siete pruebas; la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
+Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y 29 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 22 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago); la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
 
 Los resultados locales no sustituyen la reproducción en otro equipo ni la revisión de otra persona antes de integrar cambios. Las comprobaciones pendientes del checklist no se consideran realizadas por compartir el repositorio.
 
@@ -89,18 +90,30 @@ curl -i http://localhost:3000/api/health
 
 Cada invocación abre SQLite, ejecuta `SELECT 1` y cierra la conexión. El import y el build no abren la base. El directorio padre se crea al comprobar la conexión; una ruta de entorno vacía es inválida. Las rutas relativas parten de la raíz de ejecución: ejecuta los comandos desde la raíz del repositorio.
 
-SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar SQLite, MySQL, un servidor externo, un driver adicional ni un ORM. La primera comprobación de salud crea el directorio y archivo locales si no existen. Mantén su archivo fuera de `public/`, en almacenamiento persistente con permisos de escritura. La configuración es confiable del servidor, nunca un parámetro HTTP. No hay esquema, tablas de reservas, migraciones ni datos iniciales todavía.
+SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar SQLite, MySQL, un servidor externo, un driver adicional ni un ORM. La primera comprobación de salud crea el directorio y archivo locales si no existen. Mantén su archivo fuera de `public/`, en almacenamiento persistente con permisos de escritura. La configuración es confiable del servidor, nunca un parámetro HTTP. La salud solo ejecuta `SELECT 1`; el esquema y los datos de demostración se crean en el primer acceso de negocio. Para empezar de cero, detén el servidor y borra `.data/cinemaseat.sqlite`.
 
 ### Organización actual
 
 | Ruta | Responsabilidad |
 | --- | --- |
 | `src/app/` | Entradas Next: `page.tsx` y `layout.tsx` delegan en UI y conservan `/` |
-| `src/app/ui/` | Inicio mínimo, documento HTML/metadata y tema CinemaSeat en CSS; `components/ui/` y auxiliar `lib/utils.ts`; sin reservas ni ruta `/ui` |
-| `src/app/api/` | Route Handlers; salud técnica en `health/route.ts`, sin cambios de URL |
-| `src/server/` | Conexión exclusiva del servidor y reglas de persistencia |
-| `tests/` | Cuatro casos HTTP (incluidas raíz/metadata y `/ui` no público) y tres de organización/guías/tema |
+| `src/app/ui/` | Pantallas del recorrido, documento HTML/metadata, tema CinemaSeat, componentes propios y primitivas `components/ui/`; sin ruta `/ui` |
+| `src/app/api/` | Route Handlers: salud, mapa de asientos, bloqueos y reservas |
+| `src/server/` | Conexión, esquema, datos de demostración y reglas de negocio, exclusivos del servidor |
+| `tests/` | 29 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 22 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago) |
 
 Las guías de [UI](src/app/ui/AGENTS.md), [API](src/app/api/AGENTS.md) y [servidor](src/server/AGENTS.md) separan responsabilidades con el patrón de Prowler adaptado a este stack. Los alias y CSS del CLI shadcn apuntan a `app/ui` en `components.json`; no se regeneraron primitivas.
 
-Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/cinemaseat-sqlite/SKILL.md) y la [guía oficial de shadcn/ui para Next.js](https://ui.shadcn.com/docs/installation/next). Las decisiones funcionales siguen pendientes según el [PRD](docs/PRD.md); este endpoint solo comprueba infraestructura.
+Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/cinemaseat-sqlite/SKILL.md) y la [guía oficial de shadcn/ui para Next.js](https://ui.shadcn.com/docs/installation/next). Las decisiones funcionales tomadas están en [docs/decisions](docs/decisions/supuestos-ia.md); `/api/health` solo comprueba infraestructura.
+
+## Escenarios didácticos
+
+La [guía de demostración](docs/scenarios/README.md) reúne los 19 hallazgos, cómo reproducir cada uno y un guion para presentarlos. Para presentar, abre la [guía HTML con capturas](docs/presentacion/guia-cinemaseat.html) en el navegador.
+
+| Escenario del propósito | Estado en la aplicación |
+| --- | --- |
+| Reserva simultánea del mismo asiento | **Reproducible**, acordado con el equipo: [EP-02](docs/scenarios/ep-02-seleccion-concurrente.md), `npm run ep02` |
+| Asientos bloqueados tras abandonar | **Reproducible**: el bloqueo no caduca nunca y se ve como "ocupado"; "pago en caja" ocupa los asientos sin vencimiento: [EP-01](docs/scenarios/ep-01-abandono.md), `npm run ep01` |
+| Gestión inadecuada de reservas temporales | **Reproducible**: no hay reserva temporal, solo bloqueos permanentes; las funciones se agotan sin ventas: [EP-01](docs/scenarios/ep-01-abandono.md), variante "abandonos acumulados" |
+| Deficiencias de búsqueda y filtrado | Presente: buscar "orbita" no encuentra "Órbita cero" (`LIKE` de SQLite) |
+| Carga excesiva de películas | **Reproducible**: 5.000 películas sin paginar y medición automática con `npm run ep03`: [EP-03](docs/scenarios/ep-03-catalogo-sin-paginacion.md) |

@@ -27,7 +27,7 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 ## REGLAS CRÍTICAS — NO NEGOCIABLES
 
 ### Alcance y React
-- La autorización actual cubre el tema CinemaSeat y una bienvenida mínima. Conserva ese alcance: no añadas cartelera, reservas, autenticación, datos ficticios ni enlaces a pantallas inexistentes.
+- La autorización cubre el recorrido de compra simulada de los RF, leído literalmente; los supuestos están en [docs/decisions](../../../docs/decisions/supuestos-ia.md). No añadas autenticación ni enlaces a pantallas inexistentes.
 - Usa Server Components por defecto; añade `"use client"` solo para interacción o APIs del navegador.
 - React Compiler no está configurado. No copies la prohibición de memoización de Prowler ni la presentes como regla lint local.
 - Prefiere imports nombrados en código propio; conserva las convenciones generadas de shadcn sin refactorizarlas por estilo.
@@ -41,7 +41,9 @@ Lee la skill completa ANTES de realizar la acción. No es una ejecución automá
 
 | Código | Ubicación actual |
 | --- | --- |
-| Inicio mínimo, sin nueva ruta | [home.tsx](home.tsx) |
+| Pantallas del recorrido (una por URL) | [home.tsx](home.tsx), [cartelera.tsx](cartelera.tsx), [pelicula.tsx](pelicula.tsx), [funcion.tsx](funcion.tsx); mapa interactivo en [seat-map.tsx](seat-map.tsx) (Client Component con *polling*), [compra.tsx](compra.tsx) con [checkout-form.tsx](checkout-form.tsx) y [reserva.tsx](reserva.tsx) |
+| Componentes propios de CinemaSeat | [components/](components/AGENTS.md): `site-shell.tsx`, `poster.tsx`, `seat-summary.tsx` |
+| Formatos de precio, fecha e ids | [lib/format.ts](lib/format.ts) |
 | Documento HTML y metadata existentes | [document.tsx](document.tsx) |
 | Estilos globales | [globals.css](globals.css) |
 | Primitivas compartidas | [components/ui/](components/ui/) y su [ámbito](components/AGENTS.md) |
@@ -54,14 +56,15 @@ Esta carpeta literal `ui` no es una ruta pública: no añadas `page.tsx` ni `rou
 
 ## SERVIDOR Y CLIENTE
 
-- Mantén SQLite, rutas de archivo y configuración privada fuera de la UI; los endpoints delegan en `src/server`.
+- Mantén SQLite, rutas de archivo y configuración privada fuera de la UI. Los Server Components leen datos con las funciones de `src/server`; los Client Components usan `src/app/api`.
+- Las pantallas con datos llaman a `await connection()` para no abrir la base durante el build.
 - Pasa props serializables a fronteras cliente; nunca funciones del servidor como callbacks cliente ordinarios.
 - Valida futuras mutaciones en su entrada servidor; la validación cliente no concede permisos.
 - No presupongas autenticación, Zod, Zustand ni Server Actions de negocio: no están implementados.
 
 ## PRUEBAS
 
-Usa el [ámbito de pruebas](../../../tests/AGENTS.md). Las pruebas actuales son HTTP y de organización con `node:test`, no pruebas de reservas. Si se autoriza una modificación visual, acuerda y comprueba sus estados y accesibilidad; el tema y la bienvenida actuales deben comprobarse en móvil, escritorio, teclado y texto ampliado.
+Usa el [ámbito de pruebas](../../../tests/AGENTS.md). Las pruebas son HTTP con `node:test`: comprueban el HTML renderizado y la API, no la interacción en navegador. Si se autoriza una modificación visual, acuerda y comprueba sus estados y accesibilidad; el tema y la bienvenida actuales deben comprobarse en móvil, escritorio, teclado y texto ampliado.
 
 ## VERIFICACIÓN
 

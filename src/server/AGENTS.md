@@ -32,7 +32,7 @@ Lee la skill completa ANTES de la acción.
 - La ruta SQLite es dato runtime, no asset: conserva la anotación de trazado de Turbopack mientras corresponda a esa llamada. No amplíes exclusiones para ocultar errores.
 
 ### Datos, errores y cambios
-- El esquema se versiona con `PRAGMA user_version` (versión 1), sin sistema de migraciones. No añadas limpieza, borrados, WAL, reintentos ni políticas de concurrencia no acordadas.
+- El esquema se versiona con `PRAGMA user_version` (versión 2). La única migración (v1 → v2) añade `seat_holds.status` (`seleccionado`, `en_pago`, `abandonado`); no añadas un sistema de migraciones. No añadas limpieza, borrados, WAL, reintentos ni políticas de concurrencia no acordadas.
 - La falta de restricción única por función y asiento es deliberada: es el [escenario de reserva simultánea](../../docs/decisions/supuestos-ia.md). No la corrijas sin un acuerdo explícito.
 - Parametriza todos los valores SQL; no interpoles entradas externas.
 - No conviertas excepciones en respuestas HTTP aquí: el [adaptador API](../app/api/AGENTS.md) decide estado y cuerpo genérico.
@@ -55,12 +55,18 @@ Lee la skill completa ANTES de la acción.
 | [db.ts](db.ts) | Ruta configurada, salud (`checkDatabaseConnection`) y apertura de negocio (`withDatabase`) |
 | [schema.ts](schema.ts) | Esquema, catálogo inicial y funciones de los próximos días |
 | [demo-data.ts](demo-data.ts) | Películas, salas y horarios ficticios de demostración |
+| [catalog.ts](catalog.ts) | Cartelera, búsqueda y ficha de película |
+| [showtimes.ts](showtimes.ts) | Fechas, horarios, disponibilidad y detalle de función |
+| [seats.ts](seats.ts) | Mapa de asientos, bloqueos sin caducidad, liberación manual y abandono al salir del pago (`visitPurchaseStep`, escenarios EP-01 y EP-02) |
+| [reservations.ts](reservations.ts) | Resumen, pago simulado, reserva y confirmación (escenario de reserva simultánea) |
+| [session.ts](session.ts) | Cookie anónima de sesión; solo se escribe desde Route Handlers |
 | [domain.ts](domain.ts) | Constantes de dominio: tipos de asiento, precios, estados y métodos de pago |
+| [audit.ts](audit.ts) | Registro `[cinemaseat]` con hora de bloqueos y pagos: evidencia de EP-01 y EP-02. Solo el prefijo de la sesión |
 | [dates.ts](dates.ts) | Fechas locales del servidor en texto ordenable |
 
 No crees capas de servicios, repositorios o modelos vacíos. La salud la consume [api/health/route.ts](../app/api/health/route.ts).
 
-Configuración: `CINEMASEAT_DATABASE_PATH` del proceso; valor predeterminado `.data/cinemaseat.sqlite`, relativo al directorio de ejecución. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
+Configuración: `CINEMASEAT_DATABASE_PATH` del proceso; valor predeterminado `.data/cinemaseat.sqlite`, relativo al directorio de ejecución. `CINEMASEAT_CATALOG_SIZE` fija el volumen de películas (5.000 por defecto, de 1 a 50.000); solo añade películas, así que para bajar el volumen usa otra base. Ejecuta desde la raíz. No requiere plantilla de entorno; la configuración privada nunca usa prefijo `NEXT_PUBLIC_`.
 
 ## COMANDOS
 

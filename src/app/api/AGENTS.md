@@ -23,7 +23,7 @@ Lee la skill completa ANTES de la acción.
 ### Handlers y entradas
 - Mantén adaptadores HTTP delgados; el acceso a datos pertenece a `src/server`, no al handler ni a la UI.
 - Valida entradas no confiables en el servidor. No aceptes rutas de SQLite ni configuración privada desde parámetros HTTP.
-- No inventes autenticación, permisos, reservas, pagos ni reglas de TTL. `server-only` no sustituye autorización.
+- No inventes autenticación ni permisos. Las reglas de bloqueo (sin caducidad), reserva y pago están en [docs/decisions](../../../docs/decisions/supuestos-ia.md); no añadas otras. `server-only` no sustituye autorización.
 
 ### Runtime y errores
 - SQLite requiere runtime `nodejs`, nunca Edge ni exportación estática.
@@ -73,7 +73,16 @@ Con un servidor iniciado, consulta `GET /api/health`. Las pruebas requieren el b
 
 ## CONTRATOS HTTP
 
-Única ruta técnica actual: [health/route.ts](health/route.ts).
+Las respuestas usan [http.ts](http.ts): JSON, `Cache-Control: no-store` y errores genéricos `{"error":"<código>"}`. Las claves JSON van en inglés; los códigos de error y estados de dominio, en español.
+
+| Ruta | Método | Éxito | Errores |
+| --- | --- | --- | --- |
+| `/api/funciones/[id]/asientos` | GET | 200 `{showtimeId, seatsPerRow, seats[]}` | 404 `funcion_no_encontrada` |
+| `/api/funciones/[id]/bloqueos` | POST `{seatId}` | 201 `{seatId}`, sin vencimiento (el bloqueo no caduca); crea la cookie de sesión si falta | 400 `solicitud_invalida`; 404 `funcion_no_encontrada`, `asiento_no_encontrado`; 409 `asiento_ocupado`, `funcion_no_disponible` |
+| `/api/funciones/[id]/bloqueos?seatId=N` | DELETE | 204; sin `seatId` quita toda la selección propia. No libera asientos abandonados (EP-01) | 400 `solicitud_invalida` |
+| `/api/reservas` | POST `{showtimeId, paymentMethod: "digital"\|"caja", simulatedResult?: "aprobado"\|"rechazado"}` | 201 `{code, status}` con `status` `confirmada` o `pago_rechazado`, tras 1,5 s de pago simulado | 400 `solicitud_invalida`; 404 `funcion_no_encontrada`; 409 `seleccion_vacia`, `proceso_abandonado` (salió del pago y volvió, EP-01), `funcion_no_disponible`. No hay conflicto por asiento ya vendido: no se vuelve a comprobar (EP-02) |
+
+Salud técnica: [health/route.ts](health/route.ts).
 
 | Resultado | Estado | JSON |
 | --- | --- | --- |

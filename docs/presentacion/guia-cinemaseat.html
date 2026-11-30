@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CinemaSeat · Guía completa de la POC: ramas, datos, escenarios y hallazgos</title>
+<style>
+:root{
+  --background:#0F1115;--surface:#181B22;--elevated:#222630;--foreground:#F5F6FA;--muted:#ADB5C6;
+  --primary:#FBB318;--primary-foreground:#171300;--border:#768196;--success:#86D7AE;--danger:#FF9C99;
+  --info:#9BBEFF;--focus:#C4B5FD;
+  --font-display:"Arial Black","Segoe UI",sans-serif;--font-body:"Segoe UI",Arial,sans-serif;--font-code:ui-monospace,Consolas,monospace;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;
+}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--background);color:var(--foreground);font:400 1rem/1.6 var(--font-body);overflow-wrap:anywhere}
+a{color:var(--primary)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:16px;top:-80px;background:var(--primary);color:var(--primary-foreground);padding:12px 16px;border-radius:var(--radius-sm);z-index:10;font-weight:700}
+.skip:focus{top:16px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1440px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:24px 16px 32px 24px;border-right:1px solid var(--border)}
+.brand{font-family:var(--font-display);font-size:1.25rem;margin:0 0 4px}
+.brand span{color:var(--primary)}
+.toc p.tag{margin:0 0 16px;color:var(--muted);font:0.75rem/1.4 var(--font-code)}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc li{margin:2px 0}
+.toc a{display:block;padding:6px 10px;border-radius:var(--radius-sm);color:var(--muted);text-decoration:none;font-size:0.9rem}
+.toc a:hover{background:var(--elevated);color:var(--foreground)}
+.toc .group{margin:16px 10px 4px;font:700 0.7rem/1.2 var(--font-code);color:var(--primary);letter-spacing:.06em;text-transform:uppercase}
+main{padding:32px 40px 80px}
+section{margin:0 0 64px;scroll-margin-top:24px}
+h1,h2{font-family:var(--font-display);line-height:1.1;margin:0 0 16px}
+h1{font-size:clamp(2.2rem,5vw,3.6rem)}
+h2{font-size:2rem;padding-top:8px;border-top:1px solid var(--border);padding-top:24px}
+h3{font-size:1.25rem;margin:32px 0 12px}
+h4{font-size:1.05rem;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:78ch}
+.lead{font-size:1.2rem;color:var(--foreground);max-width:70ch}
+.muted{color:var(--muted)}
+.eyebrow{font:700 0.8rem/1.4 var(--font-code);color:var(--primary);letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.hero{padding:24px 0 8px}
+.screen{height:8px;max-width:340px;background:var(--foreground);border-radius:16px;margin:0 0 24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px}
+.stat b{display:block;font-family:var(--font-display);font-size:1.8rem;color:var(--primary);line-height:1.1}
+.stat span{color:var(--muted);font-size:0.9rem}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;margin:16px 0}
+.callout{border-left:4px solid var(--primary);background:var(--surface);padding:14px 18px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin:16px 0}
+.callout.info{border-color:var(--info)}
+.callout.danger{border-color:var(--danger)}
+.callout.success{border-color:var(--success)}
+.callout p:last-child{margin:0}
+table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:0.92rem;display:block;overflow-x:auto}
+thead th{background:var(--elevated);text-align:left;font-weight:700}
+th,td{border:1px solid #3a4150;padding:8px 10px;vertical-align:top;overflow-wrap:break-word}
+td.num,th.num{text-align:right;white-space:nowrap}
+code,kbd{font-family:var(--font-code);font-size:0.88em;background:var(--elevated);padding:1px 6px;border-radius:6px}
+pre{background:#0b0d11;border:1px solid #3a4150;border-radius:var(--radius-sm);padding:14px 16px;overflow-x:auto;font:0.85rem/1.5 var(--font-code);margin:10px 0 18px}
+pre code{background:none;padding:0;font-size:inherit}
+.label{display:inline-block;font:700 0.7rem/1.2 var(--font-code);padding:3px 8px;border-radius:999px;border:1px solid currentColor;margin-right:6px;vertical-align:middle}
+.label.acordado{color:var(--primary)}
+.label.supuesto{color:var(--info)}
+.label.rnf{color:var(--danger)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:16px 0}
+figure img{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:var(--radius-sm)}
+figcaption{font-size:0.85rem;color:var(--muted);margin-top:6px}
+.finding{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;margin:20px 0}
+.finding h3{margin:0 0 12px}
+.finding dl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 16px;margin:0}
+.finding dt{font-weight:700;color:var(--muted)}
+.finding dd{margin:0}
+.finding dd ol,.finding dd ul{margin:0;padding-left:20px}
+.refined{border-left:4px solid var(--success);padding:10px 14px;background:#151a17;border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.timeline{list-style:none;padding:0;margin:16px 0;counter-reset:rama}
+.timeline li{position:relative;padding:14px 16px 14px 60px;margin:0 0 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.timeline li::before{counter-increment:rama;content:counter(rama);position:absolute;left:14px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--primary);color:var(--primary-foreground);font:700 0.95rem/32px var(--font-display);text-align:center}
+.timeline .branch{font-family:var(--font-code);font-weight:700;color:var(--foreground)}
+.timeline .meta{font:0.8rem/1.4 var(--font-code);color:var(--muted)}
+.doc-team{background:#f5f6fa;color:#171a21;border-radius:var(--radius-md);padding:28px 32px;font-family:Georgia,"Times New Roman",serif;line-height:1.55}
+.doc-team h3,.doc-team h4{font-family:var(--font-body);color:#171a21}
+.doc-team h3{margin-top:0;font-size:1.4rem}
+.doc-team h4{border-top:1px solid #c9ced8;padding-top:16px;margin-top:20px}
+.doc-team p,.doc-team li{max-width:none}
+.doc-team .small{font-size:0.85rem;color:#4a5263}
+.doc-team blockquote{margin:16px 0 0;padding:10px 14px;border-left:4px solid #b07a00;background:#fff6dd}
+.steps{counter-reset:paso;list-style:none;padding:0}
+.steps>li{counter-increment:paso;position:relative;padding:4px 0 8px 40px}
+.steps>li::before{content:counter(paso);position:absolute;left:0;top:4px;width:26px;height:26px;border-radius:50%;border:1px solid var(--primary);color:var(--primary);font:700 0.8rem/24px var(--font-code);text-align:center}
+.footer{border-top:1px solid var(--border);padding-top:16px;color:var(--muted);font-size:0.85rem}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+  main{padding:24px 16px 64px}
+  .grid2{grid-template-columns:1fr}
+  .finding dl{grid-template-columns:1fr}
+  .finding dt{margin-top:8px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="layout">
+<nav class="toc" aria-label="Índice de la guía">
+  <p class="brand">Cinema<span>Seat</span></p>
+  <p class="tag">GUÍA COMPLETA · POC EDUCATIVA</p>
+  <ol>
+    <li class="group">Empezar</li>
+    <li><a href="#resumen">Resumen en un minuto</a></li>
+    <li><a href="#preparacion">Preparación y comandos</a></li>
+    <li><a href="#datos">Datos: cuántos, dónde y cómo cambiarlos</a></li>
+    <li><a href="#reiniciar">Reiniciar e inspeccionar la base</a></li>
+    <li><a href="#arquitectura">Pantallas, API y qué es cada cosa</a></li>
+    <li class="group">Cómo se construyó</li>
+    <li><a href="#ramas">Ramas en orden y por qué</a></li>
+    <li><a href="#decisiones">Decisiones del equipo</a></li>
+    <li><a href="#supuestos">Supuestos de la IA</a></li>
+    <li class="group">Escenarios</li>
+    <li><a href="#documento-equipo">Documento del equipo (EP)</a></li>
+    <li><a href="#ep01">EP-01 · Abandono</a></li>
+    <li><a href="#ep02">EP-02 · Selección concurrente</a></li>
+    <li><a href="#ep03">EP-03 · Catálogo sin paginación</a></li>
+    <li class="group">Hallazgos</li>
+    <li><a href="#hallazgos">Los 19 hallazgos</a></li>
+    <li><a href="#rnf">RNF no verificables</a></li>
+    <li class="group">Cierre</li>
+    <li><a href="#pruebas">Pruebas automáticas</a></li>
+    <li><a href="#guion">Guion para presentar</a></li>
+    <li><a href="#registro">Registro de resultados</a></li>
+    <li><a href="#limites">Límites de esta guía</a></li>
+  </ol>
+</nav>
+
+<main id="contenido" tabindex="-1">
+
+<!-- ============================================================ RESUMEN -->
+<section id="resumen" class="hero" aria-labelledby="t-resumen">
+  <div class="screen" aria-hidden="true"></div>
+  <p class="eyebrow">CinemaSeat · requisitos ambiguos, consecuencias reales</p>
+  <h1 id="t-resumen">Qué hicimos, qué falla y cómo demostrarlo</h1>
+  <p class="lead">CinemaSeat se construyó <strong>leyendo literalmente</strong> los requisitos funcionales (RF) y no funcionales (RNF). Cada vez que un requisito no decía algo, la IA tomó una decisión y la dejó escrita. El resultado funciona en el recorrido feliz, pero <strong>vende el mismo asiento dos veces</strong> (aunque la segunda persona pague horas después), <strong>bloquea para siempre</strong> los asientos de quien se va (incluso para esa persona, si vuelve), ofrece películas que no se pueden reservar y envía 8,5 MB de HTML para mostrar la cartelera.</p>
+  <p>Esta guía explica, en orden: cómo se trabajó (ramas), dónde están los datos, qué decidió el equipo, qué supuso la IA y, sobre todo, <strong>cómo reproducir cada error</strong>. Cada error indica el requisito de origen, la pantalla o el comando donde se ve y cómo habría cambiado el resultado con un requisito más preciso.</p>
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><b>5.000</b><span>películas en la base (12 con funciones)</span></div>
+    <div class="stat" role="listitem"><b>3</b><span>escenarios del equipo: EP-01, EP-02, EP-03</span></div>
+    <div class="stat" role="listitem"><b>19</b><span>hallazgos documentados y reproducibles</span></div>
+    <div class="stat" role="listitem"><b>29</b><span>pruebas automáticas, todas en verde</span></div>
+    <div class="stat" role="listitem"><b>14</b><span>ramas encadenadas, una finalidad cada una</span></div>
+  </div>
+  <div class="callout">
+    <p><strong>Nota metodológica del equipo:</strong> una especificación incompleta no prueba por sí sola la existencia de un defecto. Por eso cada hallazgo de esta guía va acompañado de una medición, una captura, una línea del registro del servidor o una prueba automática.</p>
+  </div>
+</section>
+
+<!-- ============================================================ PREPARACIÓN -->
+<section id="preparacion" aria-labelledby="t-prep">
+  <h2 id="t-prep">Preparación y comandos</h2>
+  <p>Todo se ejecuta desde la raíz del repositorio, con Node.js 24.21 o superior (rama 24) y npm 11. No hay que instalar SQLite ni ninguna base de datos: viene integrada en Node.</p>
+  <h3>Poner la aplicación en marcha</h3>
+<pre><code>git switch docs/guia-presentacion   # la última rama: contiene todo
+npm ci                              # instala dependencias desde package-lock.json
+npm run build                       # build de producción (obligatorio antes de npm start y npm test)
+npm start                           # localhost:3000  · deja esta terminal visible</code></pre>
+  <p>En esta guía las direcciones locales se escriben sin <code>http://</code> (por ejemplo <code>localhost:3000/cartelera</code>): escríbelas así en la barra del navegador, que añade el prefijo solo.</p>
+  <p>La terminal de <code>npm start</code> muestra el <strong>registro del servidor</strong>: líneas que empiezan por <code>[cinemaseat]</code> con la hora exacta de cada bloqueo y cada pago. Es la evidencia más clara para EP-01 y EP-02.</p>
+  <div class="callout info"><p><code>npm run dev</code> también sirve para probar en desarrollo, pero mide peor: compila cada página la primera vez. Para medir tiempos (EP-03) usa siempre <code>npm run build</code> y <code>npm start</code>.</p></div>
+
+  <h3>Todos los comandos útiles</h3>
+  <table>
+    <thead><tr><th>Comando</th><th>Para qué sirve</th><th>Necesita</th></tr></thead>
+    <tbody>
+      <tr><td><code>npm start</code></td><td>Servidor de producción en el puerto 3000</td><td><code>npm run build</code> previo</td></tr>
+      <tr><td><code>npm test</code></td><td>Las 29 pruebas automáticas</td><td><code>npm run build</code> previo</td></tr>
+      <tr><td><code>npm run ep01</code></td><td>EP-01: entra al pago, abandona, observa 6 minutos (configurable) que los asientos <strong>nunca</strong> se liberan y vuelve: ya no puede continuar ni quitarlos</td><td>Servidor en marcha</td></tr>
+      <tr><td><code>npm run ep02</code></td><td>EP-02: dos sesiones compran el mismo asiento (3 repeticiones)</td><td>Servidor en marcha</td></tr>
+      <tr><td><code>npm run ep03</code></td><td>EP-03: mide la cartelera con 10, 100, 500, 1.000 y 5.000 películas</td><td><code>npm run build</code> previo; arranca sus propios servidores</td></tr>
+      <tr><td><code>npm run base -- resumen</code></td><td>Consulta la base en solo lectura. Otras consultas: <code>duplicados</code>, <code>bloqueos</code>, <code>reservas</code></td><td>Que la base exista</td></tr>
+      <tr><td><code>npm run lint</code> · <code>npm run typecheck</code></td><td>Calidad del código y tipos</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dos personas en una sola computadora</h3>
+  <p>Varios escenarios necesitan <strong>dos sesiones independientes</strong> (A y B). Cada navegador guarda su propia cookie de sesión <code>cinemaseat_sesion</code>, y esa cookie es lo único que identifica a una persona.</p>
+  <ul>
+    <li><strong>Sí sirve:</strong> Chrome y Edge a la vez; o una ventana normal y otra de incógnito del mismo navegador.</li>
+    <li><strong>No sirve:</strong> dos ventanas de incógnito del mismo navegador, porque <strong>comparten</strong> la sesión. Tampoco dos pestañas normales.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ DATOS -->
+<section id="datos" aria-labelledby="t-datos">
+  <h2 id="t-datos">Datos: cuántos hay, dónde están y cómo cambiarlos</h2>
+  <p class="lead">Hay <strong>5.000 películas</strong> por defecto. Las 12 primeras están escritas a mano y son las únicas con funciones; las otras 4.988 se generan automáticamente con la misma estructura, para la prueba de rendimiento EP-03.</p>
+
+  <h3>Qué datos se crean</h3>
+  <table>
+    <thead><tr><th>Dato</th><th class="num">Cantidad</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td>Películas</td><td class="num">5.000</td><td>12 destacadas (por ejemplo "La última función", "Marea alta", "Órbita cero") y 4.988 generadas ("Sombra del norte", "Faro de papel 3"…)</td></tr>
+      <tr><td>Películas con funciones</td><td class="num">12</td><td>Solo las destacadas. Las generadas aparecen en cartelera pero no se pueden reservar (hallazgo H-13)</td></tr>
+      <tr><td>Salas</td><td class="num">3</td><td>Sala 1: 8 filas × 12 (96) · Sala 2: 7 × 10 (70) · Sala 3: 6 × 8 (48)</td></tr>
+      <tr><td>Asientos</td><td class="num">214</td><td>Las dos últimas filas de cada sala son preferenciales (+$2,00)</td></tr>
+      <tr><td>Funciones</td><td class="num">105</td><td>3 salas × 5 horarios (12:00, 14:30, 17:00, 19:30, 22:00) × 7 días desde hoy. Al cambiar de día se crean las que falten</td></tr>
+      <tr><td>Asientos ya ocupados</td><td class="num">~10 %</td><td>Cada función nace con una reserva de demostración pagada en caja, para que el mapa no esté vacío</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dónde está cada cosa</h3>
+  <table>
+    <thead><tr><th>Qué buscas</th><th>Archivo</th><th>Qué contiene</th></tr></thead>
+    <tbody>
+      <tr><td><strong>La lista de películas</strong></td><td><code>src/server/demo-data.ts</code></td><td><code>DEMO_MOVIES</code>: las 12 escritas a mano. <code>demoMovie(index)</code>: genera las demás. También <code>DEMO_ROOMS</code> (salas) y <code>DEMO_SLOTS</code> (horarios)</td></tr>
+      <tr><td><strong>Las tablas</strong> (estructura)</td><td><code>src/server/schema.ts</code></td><td>La constante <code>SCHEMA</code> con las 7 tablas, <code>DEFAULT_CATALOG_SIZE = 5_000</code> y la función que rellena los datos (<code>ensureDemoData</code>)</td></tr>
+      <tr><td><strong>La base de datos</strong> (el archivo)</td><td><code>.data/cinemaseat.sqlite</code></td><td>Se crea sola la primera vez que se abre la cartelera. Está ignorada por Git y no se sube</td></tr>
+      <tr><td>Precios, bloqueo y estados</td><td><code>src/server/domain.ts</code></td><td><code>BASE_PRICE_CENTS</code> (2D $5, 3D $7), <code>SEAT_SURCHARGE_CENTS</code> (+$2), <code>HOLD_NEVER_EXPIRES = "nunca"</code> (el bloqueo no caduca), <code>PAYMENT_PROCESSING_MS = 1_500</code></td></tr>
+      <tr><td>Intervalo del <em>polling</em></td><td><code>src/app/ui/seat-map.tsx</code></td><td><code>POLL_INTERVAL_MS = 5_000</code> (5 segundos)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Las 7 tablas</h3>
+  <table>
+    <thead><tr><th>Tabla</th><th>Qué guarda</th><th>Detalle importante</th></tr></thead>
+    <tbody>
+      <tr><td><code>movies</code></td><td>Películas: título, sinopsis, género, duración, clasificación, idioma</td><td>—</td></tr>
+      <tr><td><code>rooms</code></td><td>Salas: nombre, filas, asientos por fila</td><td>—</td></tr>
+      <tr><td><code>seats</code></td><td>Asientos de cada sala: fila (A, B…), número y tipo</td><td>Único por sala, fila y número</td></tr>
+      <tr><td><code>showtimes</code></td><td>Funciones: película, sala, fecha y hora, formato, precio base</td><td>Única por sala y hora</td></tr>
+      <tr><td><code>seat_holds</code></td><td>Bloqueos: asiento, sesión, <code>expires_at = 'nunca'</code> y <code>status</code> (<code>seleccionado</code>, <code>en_pago</code>, <code>abandonado</code>). Desde la versión 2 del esquema; las bases antiguas se migran solas</td><td><strong>No caducan</strong> (EP-01) y <strong>sin restricción única por función y asiento</strong> (EP-02)</td></tr>
+      <tr><td><code>reservations</code></td><td>Reservas: código <code>CS-XXXXXX</code>, sesión, estado, modalidad de pago y total</td><td>Estados: <code>confirmada</code> o <code>pago_rechazado</code></td></tr>
+      <tr><td><code>reservation_seats</code></td><td>Asientos de cada reserva y su precio</td><td><strong>Sin restricción única por función y asiento</strong> (permite la doble venta)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cambiar cuántas películas hay</h3>
+  <p>Hay dos formas. <strong>La recomendada es la variable de entorno</strong>, porque no toca el código y permite tener varias bases a la vez:</p>
+<pre><code># PowerShell
+$env:CINEMASEAT_DATABASE_PATH = ".data/catalogo-100.sqlite"
+$env:CINEMASEAT_CATALOG_SIZE  = "100"
+npm start
+
+# Git Bash
+CINEMASEAT_DATABASE_PATH=.data/catalogo-100.sqlite CINEMASEAT_CATALOG_SIZE=100 npm start</code></pre>
+  <p>La otra forma es <strong>editar el código</strong>: en <code>src/server/schema.ts</code> cambia <code>const DEFAULT_CATALOG_SIZE = 5_000;</code> por el número que quieras, ejecuta <code>npm run build</code> y vuelve a iniciar. <code>npm start</code> sirve el build, así que sin <code>npm run build</code> el cambio no se aplica.</p>
+  <div class="callout danger">
+    <p><strong>El volumen solo crece, nunca baja.</strong> Si la base ya tiene 5.000 películas y pides 100, seguirá con 5.000: el código solo <em>añade</em> las que faltan. Para bajar el volumen usa <strong>otra base</strong> (otra ruta en <code>CINEMASEAT_DATABASE_PATH</code>) o borra la actual (siguiente apartado).</p>
+  </div>
+  <div class="callout info"><p>En PowerShell, <code>$env:</code> vale para toda la terminal. Para volver al valor por defecto: <code>Remove-Item Env:CINEMASEAT_CATALOG_SIZE, Env:CINEMASEAT_DATABASE_PATH</code>, o abre una terminal nueva.</p></div>
+</section>
+
+<!-- ============================================================ REINICIAR -->
+<section id="reiniciar" aria-labelledby="t-reiniciar">
+  <h2 id="t-reiniciar">Reiniciar e inspeccionar la base</h2>
+  <h3>Empezar de cero</h3>
+  <ol class="steps">
+    <li>Detén el servidor con <kbd>Ctrl</kbd> + <kbd>C</kbd> en su terminal.</li>
+    <li>Borra el archivo de la base:
+<pre><code># PowerShell
+Remove-Item .\.data\cinemaseat.sqlite
+
+# Git Bash
+rm .data/cinemaseat.sqlite</code></pre></li>
+    <li>Vuelve a iniciar con <code>npm start</code> y abre <code>localhost:3000/cartelera</code>. La primera visita recrea todo: tablas, 5.000 películas, salas y funciones. Con 5.000 películas tarda menos de un segundo.</li>
+  </ol>
+  <p>Borrar la base elimina también las reservas y los bloqueos de las pruebas manuales. Como <strong>los bloqueos no caducan</strong>, es la única forma de liberar los asientos que alguien abandonó (salvo que esa misma sesión los quite). Hazlo antes de cada presentación.</p>
+
+  <h3>Consultar la base por consola</h3>
+  <p>No hace falta instalar SQLite: <code>npm run base</code> abre la base <strong>en solo lectura</strong> y muestra una tabla. Por defecto lee <code>.data/cinemaseat.sqlite</code>; con <code>--base</code> puedes leer otra.</p>
+<pre><code>npm run base -- resumen        # cuántas películas, funciones, asientos, reservas y bloqueos vigentes
+npm run base -- duplicados     # asientos vendidos más de una vez (evidencia de EP-02)
+npm run base -- bloqueos       # últimos 30 bloqueos, todos con vence = nunca (evidencia de EP-01)
+npm run base -- reservas       # últimas 30 reservas hechas por personas
+npm run base -- resumen --base .data/catalogo-100.sqlite</code></pre>
+  <p>Salida real de <code>resumen</code> sobre tu base local y de <code>duplicados</code> tras ejecutar EP-02:</p>
+<pre><code>resumen · .data/cinemaseat.sqlite
+┌─────────┬───────────┬─────────────────────────┬───────────┬──────────┬──────────────────────┬───────────────────┐
+│ (index) │ peliculas │ peliculas_con_funciones │ funciones │ asientos │ reservas_de_usuarios │ bloqueos_vigentes │
+├─────────┼───────────┼─────────────────────────┼───────────┼──────────┼──────────────────────┼───────────────────┤
+│ 0       │ 5000      │ 12                      │ 105       │ 214      │ 2                    │ 0                 │
+└─────────┴───────────┴─────────────────────────┴───────────┴──────────┴──────────────────────┴───────────────────┘
+
+duplicados
+┌─────────┬─────────┬─────────┬────────┬────────────────────────┐
+│ (index) │ funcion │ asiento │ ventas │ codigos                │
+├─────────┼─────────┼─────────┼────────┼────────────────────────┤
+│ 0       │ 27      │ 'F7'    │ 2      │ 'CS-K87NV3, CS-N6J2MJ' │
+└─────────┴─────────┴─────────┴────────┴────────────────────────┘</code></pre>
+</section>
+
+<!-- ============================================================ ARQUITECTURA -->
+<section id="arquitectura" aria-labelledby="t-arq">
+  <h2 id="t-arq">Pantallas, API y qué es cada cosa</h2>
+  <p>La aplicación es un único proyecto Next.js 16. El navegador <strong>nunca</strong> toca la base de datos: el servidor la lee y responde de dos maneras.</p>
+  <ul>
+    <li><strong>Páginas</strong> que el servidor genera enteras (Server Components). En DevTools → Network aparecen como tipo <strong>Doc</strong>.</li>
+    <li><strong>API JSON</strong>, que usa solo el mapa de asientos y el pago. En Network aparecen como <strong>Fetch/XHR</strong>.</li>
+  </ul>
+
+  <h3>Pantallas (lo que ve la persona)</h3>
+  <table>
+    <thead><tr><th>URL</th><th>Pantalla</th><th>Requisitos</th><th>Archivo</th></tr></thead>
+    <tbody>
+      <tr><td><code>/</code></td><td>Bienvenida con "Ver cartelera"</td><td>—</td><td><code>src/app/ui/home.tsx</code></td></tr>
+      <tr><td><code>/cartelera</code></td><td>Todas las películas, búsqueda por título y filtro por género</td><td>RF-001, RF-003</td><td><code>src/app/ui/cartelera.tsx</code></td></tr>
+      <tr><td><code>/peliculas/[id]</code></td><td>Ficha, 7 fechas y horarios con asientos disponibles</td><td>RF-002, RF-004 a RF-006, RF-008</td><td><code>src/app/ui/pelicula.tsx</code></td></tr>
+      <tr><td><code>/funciones/[id]</code></td><td>Información de la sala y mapa de asientos interactivo</td><td>RF-007, RF-009 a RF-014</td><td><code>funcion.tsx</code>, <code>seat-map.tsx</code></td></tr>
+      <tr><td><code>/funciones/[id]/compra</code></td><td>Resumen, total y modalidad de pago</td><td>RF-016, RF-017, RF-023 a RF-025</td><td><code>compra.tsx</code>, <code>checkout-form.tsx</code></td></tr>
+      <tr><td><code>/reservas/[codigo]</code></td><td>Confirmación o pago rechazado</td><td>RF-021, RF-026</td><td><code>reserva.tsx</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>API (lo que pide el navegador por detrás)</h3>
+  <table>
+    <thead><tr><th>Petición</th><th>Quién la usa</th><th>Respuesta</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /api/funciones/[id]/asientos</code></td><td>El mapa, <strong>cada 5 segundos</strong></td><td>Lista de asientos con precio y estado: <code>disponible</code>, <code>ocupado</code> o <code>seleccionado</code>. Puedes abrirla directamente en el navegador</td></tr>
+      <tr><td><code>POST /api/funciones/[id]/bloqueos</code></td><td>Al pulsar un asiento libre</td><td>201 <code>{seatId}</code>, <strong>sin hora de vencimiento</strong>; 409 si ya está vendido</td></tr>
+      <tr><td><code>DELETE /api/funciones/[id]/bloqueos?seatId=N</code></td><td>Al quitar un asiento o "Quitar selección"</td><td>204. Es la <strong>única</strong> forma de liberar un bloqueo sin comprar, y <strong>no sirve</strong> para los abandonados (EP-01)</td></tr>
+      <tr><td><code>POST /api/reservas</code></td><td>Al pulsar "Pagar"</td><td>Tras 1,5 s: 201 con el código y el estado. <strong>No vuelve a comprobar</strong> si los asientos ya se vendieron (EP-02). 409 <code>proceso_abandonado</code> si la persona salió del pago y volvió (EP-01)</td></tr>
+      <tr><td><code>GET /api/health</code></td><td>Salud técnica</td><td><code>{"status":"ok","database":"sqlite"}</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><p><strong>¿La cartelera consulta una API?</strong> No. <code>/cartelera</code> no pide JSON: el servidor consulta SQLite (<code>getCatalog</code> en <code>src/server/catalog.ts</code>), genera el HTML con las 5.000 tarjetas y lo envía en una sola respuesta. Por eso, en EP-03, el "tiempo de respuesta de la API" que pide el documento del equipo se mide sobre el <strong>documento</strong> <code>cartelera</code> (tipo Doc). Ver <a href="#ep03">EP-03</a>.</p></div>
+</section>
+
+<!-- ============================================================ RAMAS -->
+<section id="ramas" aria-labelledby="t-ramas">
+  <h2 id="t-ramas">Ramas en orden y por qué</h2>
+  <p>Se siguió el flujo del equipo: <strong>una rama por finalidad</strong>, con prefijo <code>feature/</code>, <code>fix/</code> o <code>docs/</code>, y PR hacia <code>develop</code>. Las ramas están <strong>encadenadas</strong>: cada una sale de la anterior, porque cada pieza necesita la previa (la cartelera necesita los datos, los asientos necesitan las funciones, el pago necesita los asientos). Por eso la última rama ya contiene todo y no hace falta una rama desechable para probar el conjunto.</p>
+  <p class="muted">Base: <code>develop</code> (<code>cb852b2 chore: inicializa y configura el proyecto CinemaSeat</code>). Ningún commit lleva <code>Co-Authored-By</code>. Nada está subido al remoto todavía.</p>
+  <ol class="timeline">
+    <li><span class="branch">feature/datos-demo</span> <span class="meta">202ab54 · 8 archivos</span><br><strong>feat: agrega esquema SQLite y datos de demostración.</strong> Crea las 7 tablas, las 12 películas destacadas, 3 salas y las funciones de 7 días. Inicia el registro de supuestos <code>docs/decisions/supuestos-ia.md</code>. <em>Por qué primero:</em> todo lo demás lee estos datos.</li>
+    <li><span class="branch">feature/cartelera</span> <span class="meta">32f4a02 · 15 archivos</span><br><strong>feat: agrega cartelera con búsqueda y ficha de película.</strong> RF-001 a RF-004: <code>/cartelera</code>, búsqueda por título, filtro por género y <code>/peliculas/[id]</code>. Cabecera compartida y primeras pruebas HTTP con base temporal.</li>
+    <li><span class="branch">feature/funciones</span> <span class="meta">cfc9033 · 10 archivos</span><br><strong>feat: agrega funciones, horarios y disponibilidad por sala.</strong> RF-005 a RF-008 y RN-001: 7 fechas, horarios con asientos disponibles y <code>/funciones/[id]</code> con la información de la sala.</li>
+    <li><span class="branch">feature/sala-asientos</span> <span class="meta">bdc45f9 · 17 archivos</span><br><strong>feat: agrega mapa de asientos con bloqueo temporal y consulta periódica.</strong> RF-009 a RF-014: mapa interactivo, bloqueo de 10 minutos (después cambiado a "sin caducidad", ver rama 12), cookie de sesión anónima y <em>polling</em> cada 5 s. Aquí entra la <strong>primera mitad de la vulnerabilidad acordada</strong>: el doble bloqueo.</li>
+    <li><span class="branch">feature/reserva-pago</span> <span class="meta">3a7e95e · 20 archivos</span><br><strong>feat: agrega resumen, pago simulado y confirmación de reserva.</strong> RF-015 a RF-027 y RN-004 a RN-006. <em>Por qué reserva y pago van juntos:</em> el PRD ordena "pago simulado → confirmación", así que la reserva nace al pagar; separarlos obligaba a escribir un endpoint y rehacerlo en la rama siguiente. Completa la vulnerabilidad: la <strong>doble venta</strong>.</li>
+    <li><span class="branch">docs/estado-recorrido</span> <span class="meta">d407d5e · 6 archivos</span><br><strong>docs: actualiza guías y estado del proyecto con el recorrido implementado.</strong> README, PRD, CONTRIBUTING y guías de agentes decían "sin flujo de reservas" y "siete pruebas"; se corrigen.</li>
+    <li><span class="branch">feature/catalogo-masivo</span> <span class="meta">1f0bea9 · 14 archivos</span><br><strong>feat: amplía el catálogo a 1000 películas y mide la cartelera sin paginación.</strong> EP-03: volumen configurable (<code>CINEMASEAT_CATALOG_SIZE</code>), películas generadas y <code>npm run ep03</code>.</li>
+    <li><span class="branch">feature/escenarios-prueba</span> <span class="meta">7c99326 · 16 archivos</span><br><strong>feat: agrega guía y scripts para reproducir los escenarios EP-01 y EP-02.</strong> Registro <code>[cinemaseat]</code> con hora en el servidor, <code>npm run ep01</code>, <code>npm run ep02</code> y la guía <code>docs/scenarios/README.md</code>.</li>
+    <li><span class="branch">feature/catalogo-5000</span> <span class="meta">aa1eae7 · 7 archivos</span><br><strong>feat: eleva el catálogo de demostración a 5000 películas.</strong> El valor por defecto pasa de 1.000 a 5.000, EP-03 mide también 5.000 y se documenta la medición en Chrome.</li>
+    <li><span class="branch">fix/formato-hora-asiento</span> <span class="meta">2dc196d · 3 archivos</span><br><strong>fix: muestra la hora en formato 24 h y el tipo de asiento con tilde.</strong> Detectado en las capturas: "06:18 p. m.." con punto doble y "estandar" sin tilde.</li>
+    <li><span class="branch">docs/guia-presentacion</span> <span class="meta">5efbbdb · 18 archivos</span><br><strong>docs: agrega guía HTML de presentación y consulta de la base por consola.</strong> <code>npm run base</code> y esta guía con capturas reales.</li>
+    <li><span class="branch">feature/bloqueo-sin-caducidad</span> <span class="meta">8ed5ca3 y la revisión de esta guía</span><br><strong>feat: bloquea asientos sin caducidad cuando la persona abandona.</strong> El equipo revisó la decisión del bloqueo: de "TTL de 10 minutos" a <strong>"sin caducidad"</strong>, para reproducir los bloqueos persistentes del README. La API deja de devolver hora de vencimiento, la interfaz usa el texto literal del requisito y se actualizan pruebas, scripts y esta guía.</li>
+    <li><span class="branch">feature/pago-sin-recomprobar</span> <span class="meta">84d6396 y la revisión de esta guía</span><br><strong>feat: cobra el pago sin volver a comprobar si el asiento sigue libre.</strong> Antes, la doble venta solo ocurría si las dos personas pagaban con menos de 1,5 s de diferencia, imposible a mano con dos navegadores. Ahora la disponibilidad se comprueba <strong>solo al seleccionar</strong> (RN-002 no dice cuándo), así que quien paga después también compra el asiento.</li>
+    <li><span class="branch">feature/abandono-bloquea-compra</span> <span class="meta">d0f976c y la revisión de esta guía</span><br><strong>feat: bloquea los asientos de quien sale del pago y vuelve a entrar.</strong> Entrar al pago marca los asientos <code>en_pago</code>; volver al mapa o al pago sin pagar los deja <code>abandonado</code>: bloqueados para todos, también para quien abandonó. Esquema versión 2 (<code>seat_holds.status</code>) con migración automática.</li>
+  </ol>
+  <h3>Cómo enviarlas</h3>
+<pre><code>git push -u origin feature/datos-demo feature/cartelera feature/funciones feature/sala-asientos \
+  feature/reserva-pago docs/estado-recorrido feature/catalogo-masivo feature/escenarios-prueba \
+  feature/catalogo-5000 fix/formato-hora-asiento docs/guia-presentacion feature/bloqueo-sin-caducidad \
+  feature/pago-sin-recomprobar feature/abandono-bloquea-compra</code></pre>
+  <p>Abre los PR hacia <code>develop</code> <strong>en ese mismo orden</strong> y fusiona cada uno antes del siguiente. Mientras el anterior no esté fusionado, cada PR mostrará también los commits previos; al fusionarlo, el diff del siguiente se reduce a su propio commit. Cada PR necesita la revisión de otra persona del equipo.</p>
+</section>
+
+<!-- ============================================================ DECISIONES -->
+<section id="decisiones" aria-labelledby="t-dec">
+  <h2 id="t-dec">Decisiones del equipo</h2>
+  <p>Antes de programar, la IA preguntó cuatro cosas que los requisitos no definían y que el repositorio prohíbe decidir sin acuerdo. Estas fueron las respuestas:</p>
+  <table>
+    <thead><tr><th>Pregunta</th><th>Opción elegida</th><th>Requisitos</th><th>Consecuencia visible</th></tr></thead>
+    <tbody>
+      <tr><td>¿Cómo tratar las ambigüedades?</td><td><strong>Implementar literalmente y documentar cada supuesto</strong></td><td>Todos</td><td>El registro de supuestos de la sección siguiente</td></tr>
+      <tr><td>¿Cuánto dura la selección de asientos?</td><td><strong>Sin caducidad: el asiento queda bloqueado si el usuario abandona</strong> <span class="muted">(revisada el 29-11-2026; antes, TTL de 10 minutos)</span></td><td>RF-014, RF-018</td><td>EP-01: los asientos abandonados quedan bloqueados <strong>para siempre</strong></td></tr>
+      <tr><td>¿Qué es "abandonar" la compra?</td><td><strong>Salir del proceso de compra y volver a entrar sin pagar.</strong> Los asientos quedan bloqueados también para quien abandonó: no puede continuar, quitarlos ni pagarlos <span class="muted">(acordada el 30-11-2026)</span></td><td>RF-014, RF-018</td><td>EP-01: "Saliste del proceso de compra"; contradice RF-018</td></tr>
+      <tr><td>¿Qué pasa si dos personas eligen el mismo asiento?</td><td><strong>Vulnerable a propósito: comprobar y después escribir, sin bloqueo</strong>. La comprobación se hace solo al seleccionar; al pagar no se repite <span class="muted">(revisada el 30-11-2026)</span></td><td>RN-002, RNF-005, RNF-007</td><td>EP-02: doble selección y doble venta, a cualquier hora</td></tr>
+      <tr><td>¿Cómo se logra el "tiempo real"?</td><td><strong>Consulta periódica cada pocos segundos (<em>polling</em>)</strong></td><td>RF-008, RNF-006</td><td>El mapa pregunta al servidor cada 5 s</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><p><strong>Por qué "sin caducidad" es la lectura literal.</strong> RF-014 dice que los asientos deben mantenerse disponibles para el usuario "<em>mientras realiza su reserva</em>". No dice cuánto dura eso, ni cómo saber que la persona dejó de reservar, ni qué hacer si cierra la pestaña. Un sistema que lo cumple al pie de la letra <strong>nunca sabe que la persona se fue</strong>, así que nunca libera el asiento. El equipo eligió esta lectura para que EP-01 muestre el escenario del README: "permanencia de asientos bloqueados después de abandonar el proceso". En la interfaz se ve con la misma frase del requisito: "Apartamos tus asientos mientras realizas tu reserva", sin hora.</p></div>
+  <div class="callout"><p><strong>Por qué al pagar no se comprueba nada.</strong> RN-002 dice "<em>Únicamente se podrán reservar asientos disponibles</em>", pero no dice <strong>cuándo</strong> hay que comprobarlo. La aplicación lo comprueba en el momento en que la persona elige el asiento y, desde ahí, da por hecho que sigue siendo suyo. Leído literalmente, RN-002 se cumple: el asiento estaba disponible cuando se eligió. El problema es que otra persona puede haberlo elegido también y haber pagado antes.</p></div>
+  <p>Además, por defecto y sin objeción del equipo: precio base por función más recargo por tipo de asiento; cookie anónima como identidad (no hay inicio de sesión); unas 12 películas con funciones y 7 días de cartelera; pruebas con <code>node:test</code>, sin instalar Playwright.</p>
+</section>
+
+<!-- ============================================================ SUPUESTOS -->
+<section id="supuestos" aria-labelledby="t-sup">
+  <h2 id="t-sup">Supuestos de la IA</h2>
+  <p>Cada fila es un hueco de los requisitos que la IA rellenó sin preguntar. Esto es lo que la POC quiere mostrar: <strong>cada supuesto es razonable por separado, pero ninguno fue acordado</strong>, y juntos producen los hallazgos de la sección siguiente. El registro completo está en <code>docs/decisions/supuestos-ia.md</code>.</p>
+  <h3>Datos de demostración</h3>
+  <table><thead><tr><th>Requisito ambiguo</th><th>Supuesto</th><th>Dónde</th></tr></thead><tbody>
+    <tr><td>PRD §3: "los datos se precargan"</td><td>Se crean solos en el primer acceso a SQLite, sin comando aparte ni interfaz de administración</td><td><code>schema.ts</code></td></tr>
+    <tr><td>RF-001: "películas disponibles"</td><td>5.000 películas ficticias; las 12 primeras escritas a mano, el resto generadas</td><td><code>demo-data.ts</code></td></tr>
+    <tr><td>RF-001 y RF-005: película "disponible"</td><td><strong>Solo las 12 destacadas tienen funciones</strong>; las generadas aparecen en cartelera pero no se pueden reservar</td><td><code>schema.ts</code></td></tr>
+    <tr><td>RF-005, RF-006: horarios y fechas</td><td>3 salas, 5 horarios diarios, 7 días desde hoy</td><td><code>schema.ts</code></td></tr>
+    <tr><td>RF-007: "información de la sala"</td><td>Nombre y cuadrícula de filas por número, sin pasillos ni asientos accesibles</td><td><code>demo-data.ts</code></td></tr>
+    <tr><td>RN-005: precio según función y asientos</td><td>2D $5,00; 3D $7,00; +$2,00 en las dos últimas filas (preferencial). Sin descuentos ni tarifas por edad</td><td><code>domain.ts</code></td></tr>
+    <tr><td>RF-009, RF-010: asientos ocupados</td><td>Cerca del 10 % de cada función nace ocupado por una reserva de demostración</td><td><code>schema.ts</code></td></tr>
+    <tr><td>Horas (no definido)</td><td>Hora local del servidor, sin zona horaria explícita</td><td><code>dates.ts</code></td></tr>
+  </tbody></table>
+  <h3>Cartelera y funciones</h3>
+  <table><thead><tr><th>Requisito ambiguo</th><th>Supuesto</th><th>Dónde</th></tr></thead><tbody>
+    <tr><td>RF-001: "mostrar las películas"</td><td><strong>Todas a la vez, ordenadas por título, sin paginación</strong></td><td><code>cartelera.tsx</code></td></tr>
+    <tr><td>RF-002: "información relevante"</td><td>Título, sinopsis, género, duración, clasificación e idioma; cartel dibujado, sin reparto ni tráiler</td><td><code>pelicula.tsx</code></td></tr>
+    <tr><td>RF-003: "buscar y filtrar" (opcional)</td><td>Búsqueda por título con <code>LIKE</code> de SQLite y filtro por un solo género</td><td><code>catalog.ts</code></td></tr>
+    <tr><td>RF-005: "horarios disponibles"</td><td>Solo funciones que aún no empiezan</td><td><code>showtimes.ts</code></td></tr>
+    <tr><td>RF-006: "fecha de preferencia"</td><td>7 días; una fecha inválida muestra hoy sin avisar</td><td><code>showtimes.ts</code></td></tr>
+    <tr><td>RF-008: "mantener actualizada la disponibilidad"</td><td>En la ficha se calcula al cargar la página. Cuenta bloqueos, no asientos</td><td><code>showtimes.ts</code></td></tr>
+    <tr><td>RN-001: "funciones disponibles"</td><td>Disponible = no ha empezado; sin asientos libres = "Agotada"</td><td><code>funcion.tsx</code></td></tr>
+  </tbody></table>
+  <h3>Asientos, reserva y pago</h3>
+  <table><thead><tr><th>Requisito ambiguo</th><th>Supuesto</th><th>Dónde</th></tr></thead><tbody>
+    <tr><td>Identidad (no definida; sin autenticación)</td><td>Cookie anónima <code>cinemaseat_sesion</code>, que dura hasta cerrar el navegador</td><td><code>session.ts</code></td></tr>
+    <tr><td>RF-010: tres estados</td><td><strong>Un asiento bloqueado por otra persona se ve como "ocupado"</strong></td><td><code>seats.ts</code></td></tr>
+    <tr><td>RF-011, RN-003: "los que necesite"</td><td>Sin límite de asientos por persona</td><td><code>seats.ts</code></td></tr>
+    <tr><td>RF-014: "mientras realiza su reserva"</td><td>El bloqueo <strong>no caduca nunca</strong> (<code>vence = nunca</code>). Solo lo libera quitarlo o una compra aprobada; cerrar la pestaña o el navegador no libera nada. Si la persona sale del pago y vuelve, queda <code>abandonado</code> y ni ella puede liberarlo</td><td><code>domain.ts</code>, <code>seats.ts</code></td></tr>
+    <tr><td>RF-012: "modificar su selección"</td><td>Volver a pulsar quita el asiento; "Quitar selección" quita todos</td><td><code>seat-map.tsx</code></td></tr>
+    <tr><td>RF-015, RF-021: "reservar", "confirmación"</td><td>La reserva se crea al pagar y recibe un código <code>CS-XXXXXX</code></td><td><code>reservations.ts</code></td></tr>
+    <tr><td>RF-018: "sin perder su selección"</td><td>La selección vive en el servidor indefinidamente, mientras la cookie exista. <strong>Pero volver del pago al mapa, o recargar el pago, la pierde</strong>: RF-014 y RF-018 chocan y ninguno dice cuál manda</td><td><code>seats.ts</code></td></tr>
+    <tr><td>RN-002: "solo asientos disponibles"</td><td><strong>Se comprueba solo al seleccionar.</strong> Al pagar no se vuelve a comprobar: quien paga después también compra el asiento</td><td><code>reservations.ts</code></td></tr>
+    <tr><td>RF-023 a RF-025: pago simulado</td><td>"Pago digital" (eliges aprobado o rechazado) o "pago en caja"; el servidor tarda 1,5 s</td><td><code>reservations.ts</code></td></tr>
+    <tr><td>RN-004, RN-006: "confirmada", "compra válida"</td><td><strong>El pago en caja confirma en el acto y nunca vence</strong></td><td><code>reservations.ts</code></td></tr>
+    <tr><td>RF-027: estado según el pago</td><td>El rechazo deja una reserva <code>pago_rechazado</code> y los asientos siguen bloqueados para siempre; cada reintento crea otra reserva</td><td><code>reservations.ts</code></td></tr>
+    <tr><td>RF-021, RNF-004: confirmación y seguridad</td><td>Solo la sesión que pagó ve su reserva; sin cancelación ni reembolso</td><td><code>reservations.ts</code></td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============================================================ DOCUMENTO DEL EQUIPO -->
+<section id="documento-equipo" aria-labelledby="t-doc">
+  <h2 id="t-doc">Documento del equipo: escenarios de prueba</h2>
+  <p>Transcripción del documento interno que define los tres escenarios. Las secciones siguientes explican cómo se ejecuta cada uno en esta implementación.</p>
+  <article class="doc-team" aria-label="Documento CinemaSeat · Escenarios de prueba">
+    <h3>CinemaSeat | Escenarios de prueba</h3>
+    <p class="small"><em>Documento interno del equipo · Versión 1.0 · 28 de noviembre de 2026</em></p>
+    <p><strong>Propósito:</strong> evaluar las consecuencias de especificaciones incompletas mediante pruebas reproducibles antes y después del refinamiento. Este documento no forma parte del PRD inicial.</p>
+
+    <h4>EP-01 | Abandono del proceso de compra</h4>
+    <p><strong>Capacidades relacionadas:</strong> CAP-02 (salas y asientos), CAP-03 (compra y confirmación).</p>
+    <p><strong>Precondiciones:</strong> Una función con al menos dos asientos libres (F7 y F8). Pago simulado; posibilidad de cerrar y volver a abrir la aplicación.</p>
+    <p><strong>Procedimiento:</strong></p>
+    <ol><li>Abrir una función y seleccionar F7 y F8.</li><li>Avanzar hasta el pago simulado, sin confirmarlo.</li><li>Cerrar la pestaña o abandonar el flujo.</li><li>Esperar cinco minutos (intervalo de observación, no regla de negocio).</li><li>Regresar y consultar la misma función; intentar seleccionar los mismos asientos.</li></ol>
+    <p><strong>Qué observar:</strong> Comprobar si permanecen bloqueados, si otro usuario puede reservarlos y si el usuario original puede continuar. Registrar cuándo cambia cada estado. No asumir que cinco minutos sea el plazo correcto.</p>
+    <p><strong>Evidencia:</strong> Capturas de estados, marcas de tiempo, identificador de función/asientos y registros de operaciones.</p>
+    <p><strong>Refinamiento y repetición:</strong> Definir política de expiración y recuperación; repetir la misma prueba y contrastar resultados.</p>
+
+    <h4>EP-02 | Selección concurrente del mismo asiento</h4>
+    <p><strong>Capacidades relacionadas:</strong> CAP-02 (salas y asientos), CAP-03 (compra y confirmación).</p>
+    <p><strong>Precondiciones:</strong> Dos sesiones independientes (por ejemplo, dos navegadores privados), misma función y asiento F7 disponible.</p>
+    <p><strong>Procedimiento:</strong></p>
+    <ol><li>Abrir la misma función en sesiones A y B.</li><li>Seleccionar F7 en ambas casi simultáneamente.</li><li>Avanzar en ambas hasta el pago simulado.</li><li>Intentar confirmar las dos compras.</li><li>Consultar el estado final del asiento y las confirmaciones emitidas.</li></ol>
+    <p><strong>Qué observar:</strong> Verificar si existen confirmaciones duplicadas, qué sesión recibe un conflicto y en qué punto se valida la disponibilidad. Repetir varias veces para evitar conclusiones por un único intento.</p>
+    <p><strong>Evidencia:</strong> Vídeo o capturas sincronizadas, respuestas del servidor, registros con tiempos y resultado final de ambas compras.</p>
+    <p><strong>Refinamiento y repetición:</strong> Definir regla de exclusividad y confirmación atómica; repetir con idénticas condiciones.</p>
+
+    <h4>EP-03 | Rendimiento del catálogo sin paginación</h4>
+    <p><strong>Capacidades relacionadas:</strong> CAP-01 (consulta de cartelera y funciones); RNF de rendimiento general.</p>
+    <p><strong>Precondiciones:</strong> Catálogos de prueba de 10, 100, 500 y 1.000 películas con estructura de datos comparable. Mismo entorno y navegador.</p>
+    <p><strong>Procedimiento:</strong></p>
+    <ol><li>Cargar el catálogo completo con 10 películas.</li><li>Registrar métricas de red y visualización.</li><li>Repetir con 100, 500 y 1.000 películas.</li><li>Realizar al menos tres ejecuciones por volumen y comparar resultados.</li><li>Tras refinar requisitos, implementar paginación y repetir con el mismo conjunto de datos.</li></ol>
+    <p><strong>Qué observar:</strong> Medir tiempo de respuesta de la API, bytes transferidos, tiempo hasta renderizado y cantidad de elementos mostrados. Distinguir latencia de red, procesamiento y renderizado.</p>
+    <p><strong>Evidencia:</strong> Capturas de Network/Performance, tamaños de respuesta, resultados por repetición y configuración del entorno.</p>
+    <p><strong>Refinamiento y repetición:</strong> Definir objetivos cuantificables y tamaño de página; comparar métricas iniciales y posteriores sin presuponer mejora.</p>
+
+    <h4>Registro de resultados</h4>
+    <p>Para cada ejecución registrar: fecha, responsable, versión/commit, datos utilizados, resultado esperado según la interpretación inicial, resultado observado, evidencia, requisito refinado, esfuerzo de corrección y resultado de la repetición.</p>
+    <blockquote><strong>Nota metodológica:</strong> una especificación incompleta no prueba por sí sola la existencia de un defecto. Los hallazgos deben sustentarse con mediciones y decisiones de implementación documentadas.</blockquote>
+  </article>
+</section>
+
+<!-- ============================================================ EP-01 -->
+<section id="ep01" aria-labelledby="t-ep01">
+  <h2 id="t-ep01">EP-01 · Abandono del proceso de compra</h2>
+  <p class="lead">Si alguien entra al pago y abandona, <strong>sus asientos quedan bloqueados para siempre, también para esa persona</strong>. Nadie más puede elegirlos y la interfaz los muestra como "ocupados", aunque nunca se vendieron. Si vuelve a entrar, encuentra el aviso <strong>"Saliste del proceso de compra"</strong>: no puede continuar la compra, ni quitar los asientos, ni pagarlos.</p>
+
+  <h3>Por qué la aplicación hace esto</h3>
+  <p>RF-014 dice: <em>"Los asientos seleccionados deben mantenerse disponibles para el usuario <strong>mientras realiza su reserva</strong>"</em>. Es todo lo que dice. No responde a lo que cualquier implementación necesita saber:</p>
+  <ul>
+    <li>¿Cuánto tiempo como máximo?</li>
+    <li>¿Qué significa <strong>dejar</strong> de reservar: cerrar la pestaña, volver atrás, recargar?</li>
+    <li>¿Qué pasa si la persona vuelve? ¿Recupera sus asientos?</li>
+  </ul>
+  <p>La aplicación lo resuelve de la forma más literal y más dura:</p>
+  <ol class="steps">
+    <li><strong>El bloqueo no caduca nunca</strong>, porque el sistema no sabe cuándo termina "mientras realiza su reserva".</li>
+    <li><strong>Entrar al pago</strong> marca los asientos como <code>en_pago</code>: la persona <em>está realizando su reserva</em>.</li>
+    <li><strong>Salir del proceso de compra y volver a entrar sin pagar</strong> ya no es "realizar su reserva": los asientos pasan a <code>abandonado</code>, bloqueados para todos, también para ella.</li>
+  </ol>
+  <div class="callout danger"><p><strong>Esto contradice RF-018</strong> ("navegar entre las etapas del proceso de reserva sin perder su selección"): el propio enlace "Volver a los asientos" de la pantalla de pago, o recargarla, basta para perderlos. Los requisitos no dicen cuál de los dos manda, y la IA eligió RF-014 (hallazgo <a href="#h19">H-19</a>).</p></div>
+  <table><thead><tr><th>Requisito</th><th>Qué dice</th><th>Qué no dice (y quedó sin resolver)</th></tr></thead><tbody>
+    <tr><td>RF-014</td><td>"Los asientos seleccionados deben mantenerse disponibles para el usuario mientras realiza su reserva"</td><td>Plazo máximo, qué es abandonar, qué pasa al volver</td></tr>
+    <tr><td>RF-018</td><td>"Navegar entre las etapas del proceso de reserva sin perder su selección"</td><td>Si volver atrás o recargar es navegar o abandonar; qué hacer si choca con RF-014</td></tr>
+    <tr><td>RF-010</td><td>Diferenciar "disponibles, ocupados y seleccionados"</td><td>Cómo se ve un asiento abandonado o que otra persona está eligiendo</td></tr>
+    <tr><td>RN-004, RN-006</td><td>Ocupado al confirmar; compra válida al completar el pago</td><td>Si "pago en caja" confirma y si vence alguna vez</td></tr>
+  </tbody></table>
+  <p><strong>Dónde está en el código:</strong> <code>src/server/domain.ts</code> (<code>HOLD_STATUS</code>, <code>HOLD_NEVER_EXPIRES</code>) y <code>src/server/seats.ts</code> (<code>visitPurchaseStep</code>, que se ejecuta cada vez que la sesión abre el mapa o el pago). <strong>Dónde se ve:</strong> el aviso "Saliste del proceso de compra" en <code>/funciones/[id]</code> y en <code>/funciones/[id]/compra</code>.</p>
+
+  <h3>Reproducirlo en el navegador (procedimiento del equipo)</h3>
+  <ol class="steps">
+    <li><strong>Sesión A</strong>: abre una función y pulsa <strong>F7</strong> y <strong>F8</strong>. Aparece "Apartamos tus asientos mientras realizas tu reserva", <strong>sin hora</strong>.</li>
+    <li>Pulsa <strong>"Continuar al pago"</strong>. Verás el resumen y las modalidades de pago. <strong>No pagues.</strong></li>
+    <li><strong>Abandona</strong> de cualquiera de estas formas: pulsa "Volver a los asientos", cierra la pestaña o recarga la página.</li>
+    <li>En la <strong>sesión B</strong> (otro navegador o ventana de incógnito), abre la misma función: F7 y F8 aparecen con "×" (ocupados) y no se pueden pulsar.</li>
+    <li>Espera lo que quieras (5 minutos, una hora): en B siguen ocupados.</li>
+    <li><strong>Vuelve a entrar en A</strong> (abre la misma función o su pantalla de pago): aparece <strong>"Saliste del proceso de compra. Tus asientos F7, F8 quedaron bloqueados. Ya no puedes continuar la compra ni quitarlos"</strong>. Tus propios asientos salen con "×", no puedes pulsarlos, no aparece "Continuar al pago" y la pantalla de pago no muestra el formulario.</li>
+    <li>Compruébalo: <code>npm run base -- bloqueos</code> los lista con <code>estado = abandonado</code> y <code>vence = nunca</code>.</li>
+  </ol>
+  <div class="grid2">
+    <figure><img src="capturas/16-abandono-mapa.jpg" alt="Página de la función con el aviso Saliste del proceso de compra: tus asientos A1, A2 quedaron bloqueados. Ya no puedes continuar la compra ni quitarlos" loading="lazy"><figcaption>A vuelve al mapa tras entrar al pago: aviso y asientos perdidos. Verificado en Chrome real.</figcaption></figure>
+    <figure><img src="capturas/18-abandono-pago.jpg" alt="Pantalla Resumen y pago con solo el aviso Saliste del proceso de compra, sin formulario de pago" loading="lazy"><figcaption>Si intenta volver al pago, solo ve el aviso: no hay formulario.</figcaption></figure>
+  </div>
+
+  <h3>Reproducirlo por consola (registra cada estado con su hora)</h3>
+<pre><code>npm start                                      # terminal 1
+npm run ep01                                   # terminal 2: entra al pago, abandona, observa 6 min y vuelve
+npm run ep01 -- --funcion 27 --asientos F7,F8 --minutos 15 --intervalo 15</code></pre>
+  <p>El script hace de usuario A: selecciona F7 y F8 (u otros de la misma fila si no están libres), entra al pago y abandona. Cada 30 s pregunta cómo ven esos asientos A y B. Al final A vuelve a entrar e intenta continuar, quitar y pagar. Salida real (30 s de observación):</p>
+<pre><code>A selecciona F7: HTTP 201 {"seatId":213} (sin hora de vencimiento)
+A selecciona F1: HTTP 201 {"seatId":207} (sin hora de vencimiento)
+A entra al pago (ve el formulario de pago) y abandona el flujo
+(+00:00) F7 A=seleccionado B=ocupado · F1 A=seleccionado B=ocupado
+(+00:30) F7 A=seleccionado B=ocupado · F1 A=seleccionado B=ocupado
+Cambios observados en 0.5 min: 0 · los asientos siguen bloqueados: el bloqueo no caduca
+A vuelve al pago: ya no puede continuar: «Saliste del proceso de compra», sus asientos quedaron bloqueados
+A intenta quitar F7, F1 y sigue así: F7 A=ocupado B=ocupado · F1 A=ocupado B=ocupado
+A intenta pagar por la API: HTTP 409 {"error":"proceso_abandonado"}
+B intenta seleccionar F7 por la API: HTTP 201 ← la API lo acepta aunque la interfaz lo muestre ocupado (ver EP-02)
+Los asientos F7, F1 quedan bloqueados para siempre. Solo borrar la base los libera.</code></pre>
+  <p>En el registro del servidor y en la base:</p>
+<pre><code>[cinemaseat] bloqueo_creado funcion=16 asiento=A1 sesion=3192fc07 vence=nunca bloqueado_por_otra_sesion=no
+[cinemaseat] proceso_de_compra_iniciado funcion=16 sesion=3192fc07 paso=pago
+[cinemaseat] proceso_de_compra_abandonado funcion=16 sesion=3192fc07 paso=asientos motivo=volvio_a_entrar_sin_pagar
+
+npm run base -- bloqueos
+┌─────────┬─────────┬─────────┬────────────┬──────────────┬─────────┐
+│ (index) │ funcion │ asiento │ sesion     │ estado       │ vence   │
+├─────────┼─────────┼─────────┼────────────┼──────────────┼─────────┤
+│ 0       │ 27      │ 'F1'    │ 'a1b0da91' │ 'abandonado' │ 'nunca' │
+│ 1       │ 27      │ 'F7'    │ 'a1b0da91' │ 'abandonado' │ 'nunca' │
+└─────────┴─────────┴─────────┴────────────┴──────────────┴─────────┘</code></pre>
+
+  <h3>Respuestas a las preguntas del documento</h3>
+  <table><thead><tr><th>Pregunta de EP-01</th><th>Respuesta en esta implementación</th></tr></thead><tbody>
+    <tr><td>¿Permanecen bloqueados?</td><td><strong>Sí, para siempre.</strong> A los 5 minutos, a la hora y al día siguiente</td></tr>
+    <tr><td>¿Otro usuario puede reservarlos?</td><td>Desde la interfaz, no: los ve "ocupados". Por la API sí puede bloquearlos (H-04, la vulnerabilidad de EP-02)</td></tr>
+    <tr><td>¿El usuario original puede continuar?</td><td><strong>No.</strong> Al volver a entrar ve "Saliste del proceso de compra": no puede continuar, quitarlos ni pagarlos (409 <code>proceso_abandonado</code>)</td></tr>
+    <tr><td>¿Cuándo cambia cada estado?</td><td><code>seleccionado</code> → <code>en_pago</code> al abrir el pago; <code>en_pago</code> → <code>abandonado</code> al volver a entrar sin pagar. <strong>Nunca</strong> por el paso del tiempo</td></tr>
+  </tbody></table>
+
+  <h3>Variantes que muestran otras consecuencias</h3>
+  <table><thead><tr><th>Variante</th><th>Pasos</th><th>Qué se ve</th><th>Hallazgo</th></tr></thead><tbody>
+    <tr><td>"Volver a los asientos" o recargar el pago</td><td>Entra al pago y pulsa "Volver a los asientos" (o <kbd>F5</kbd>)</td><td>Los asientos quedan abandonados al instante: el enlace de la propia aplicación hace perderlos</td><td><a href="#h19">H-19</a></td></tr>
+    <tr><td>Cerrar el <strong>navegador completo</strong></td><td>Entra al pago y cierra todas las ventanas (o la de incógnito)</td><td>Al volver ni siquiera recibe el aviso: perdió la cookie y ve sus asientos con "×"</td><td><a href="#h07">H-07</a></td></tr>
+    <tr><td>Abandonos acumulados</td><td>Una o varias sesiones seleccionan muchos asientos de una función y se van</td><td>La función queda <strong>"Agotada" sin haber vendido nada</strong></td><td><a href="#h08">H-08</a></td></tr>
+    <tr><td>Pago en caja</td><td>Selecciona, elige "Pago en caja", confirma y no vayas nunca a pagar</td><td>El asiento queda ocupado <strong>para siempre</strong></td><td><a href="#h09">H-09</a></td></tr>
+    <tr><td>Pago rechazado</td><td>Paga con resultado "Rechazado"</td><td>Puede reintentar ("Intentar de nuevo" no cuenta como abandono), pero si sale y vuelve, los pierde</td><td><a href="#h10">H-10</a></td></tr>
+  </tbody></table>
+  <figure><img src="capturas/15-funcion-agotada-sin-ventas.jpg" alt="Ficha de Marea alta con la función de las 17:00 en la Sala 3 marcada como Agotada" loading="lazy"><figcaption>H-08: una sola sesión bloqueó los 44 asientos libres de la función y se fue. Sin comprar ninguno, la ficha la marca "Agotada" y la sala dice "0 de 48".</figcaption></figure>
+  <p><strong>Cómo deshacerlo:</strong> antes de abandonar, quitando los asientos ("Quitar selección"). Después, <strong>solo borrando la base</strong> (<a href="#reiniciar">Reiniciar</a>). No existe ningún otro mecanismo, y eso también es parte del hallazgo.</p>
+
+  <h3>Si el requisito hubiera sido preciso</h3>
+  <p class="refined"><strong>RF-014 y RF-018 refinados:</strong> "La selección se mantiene 10 minutos desde el último cambio y la interfaz muestra el tiempo restante. Navegar entre etapas o recargar no la pierde. Si la persona cierra la pestaña o pasa 2 minutos sin actividad, la selección se libera para todos. Las demás personas ven esos asientos como 'en proceso', distinto de 'ocupado'. Una reserva con pago en caja vence 30 minutos antes de la función si no se paga." Con esto, la IA habría tenido un plazo, una definición de abandono, una regla para volver, un estado visible y un vencimiento para caja: los huecos que hoy producen H-05 a H-10 y H-19.</p>
+  <p><strong>Repetición:</strong> tras implementar la política, ejecuta otra vez <code>npm run ep01</code> con los mismos asientos: deberían aparecer líneas <code>← CAMBIO</code> cuando venza la selección, y A debería poder continuar al volver.</p>
+</section>
+
+<!-- ============================================================ EP-02 -->
+<section id="ep02" aria-labelledby="t-ep02">
+  <h2 id="t-ep02">EP-02 · Selección concurrente del mismo asiento</h2>
+  <p class="lead">Dos personas pueden quedarse con el mismo asiento y <strong>comprarlo las dos</strong>, aunque la segunda pague minutos u horas después. Lo reprodujimos en un Chrome real con dos sesiones: A pagó y recibió su confirmación; <strong>después</strong> pagó B y también recibió "Compra confirmada" para F7.</p>
+
+  <h3>De dónde sale</h3>
+  <table><thead><tr><th>Requisito</th><th>Qué dice</th><th>Qué le falta</th></tr></thead><tbody>
+    <tr><td>RN-002</td><td>"Únicamente se podrán reservar asientos disponibles"</td><td><strong>Cuándo</strong> se comprueba: al seleccionar, al pagar o en los dos</td></tr>
+    <tr><td>RF-014</td><td>Los asientos se mantienen disponibles "<strong>para el usuario</strong>"</td><td>Si son exclusivos o si otra persona también puede elegirlos</td></tr>
+    <tr><td>RNF-005</td><td>"Soportar múltiples usuarios de manera simultánea"</td><td>Qué pasa cuando dos usuarios piden lo mismo</td></tr>
+    <tr><td>RNF-007</td><td>"Garantizar la integridad de las reservas"</td><td>Un criterio comprobable, por ejemplo "exactamente una compra gana"</td></tr>
+    <tr><td>RNF-006</td><td>Disponibilidad "en tiempo real"</td><td>Cuánto retraso se tolera</td></tr>
+  </tbody></table>
+
+  <h3>Por qué ocurre: se comprueba al seleccionar y se escribe al pagar</h3>
+  <table><thead><tr><th>Momento</th><th>Qué comprueba el servidor</th><th>Consecuencia</th></tr></thead><tbody>
+    <tr><td>Al pulsar un asiento (<code>src/server/seats.ts</code>)</td><td>Solo que no esté vendido (RN-002). No comprueba si otra persona lo tiene seleccionado: confía en lo que el navegador vio en su última consulta</td><td>Dos sesiones pueden seleccionar el mismo asiento si lo pulsan con menos de 5 s de diferencia (el <em>polling</em>)</td></tr>
+    <tr><td>Al pagar (<code>src/server/reservations.ts</code>)</td><td><strong>Nada.</strong> Da por buena la comprobación hecha al seleccionar, espera 1,5 s de pago simulado y escribe, sin transacción</td><td>Quien paga después <strong>también</strong> compra el asiento. No hay ventana de tiempo: como la selección no caduca (EP-01), puede pagar horas después</td></tr>
+  </tbody></table>
+  <p>Además, ni <code>seat_holds</code> ni <code>reservation_seats</code> tienen una restricción única por función y asiento, así que la base acepta los duplicados.</p>
+
+  <h3>Reproducirlo en el navegador</h3>
+  <ol class="steps">
+    <li>Abre la aplicación en <strong>dos sesiones independientes</strong> (Chrome y Edge, o normal e incógnito) y colócalas lado a lado.</li>
+    <li>En las dos, abre <strong>la misma función</strong> (misma URL <code>/funciones/&lt;id&gt;</code>).</li>
+    <li>Pulsa <strong>F7</strong> en A y, <strong>en menos de 5 segundos</strong>, pulsa F7 en B. Las dos muestran "✓7" y "Asientos seleccionados: 1 · F7". <strong>Es el único paso con prisa.</strong></li>
+    <li>En las dos: "Continuar al pago" → "Pago digital" → "Aprobado".</li>
+    <li>Pulsa <strong>"Pagar" en A</strong> y espera su "Compra confirmada".</li>
+    <li><strong>Después</strong>, sin prisa, pulsa "Pagar" en B: también llega a "Compra confirmada", con otro código y el mismo F7. Confírmalo con <code>npm run base -- duplicados</code>.</li>
+  </ol>
+  <div class="callout"><p><strong>Ojo:</strong> en EP-02 no vuelvas al mapa antes de pagar. Salir del pago y volver deja tus asientos abandonados (<a href="#ep01">EP-01</a>) y ya no podrías pagar.</p></div>
+
+  <div class="grid2">
+    <figure><img src="capturas/06-ep02-sesion-a-seleccionado.jpg" alt="Mapa de la Sala 3 con F7 seleccionado y el texto Asientos seleccionados: 1, F7, total 7 dólares" loading="lazy"><figcaption>Sesiones A y B ven <strong>exactamente esto</strong>: las dos tienen el mismo F7 seleccionado ("✓7"). Las capturas de ambas son idénticas (H-02).</figcaption></figure>
+    <figure><img src="capturas/08-ep02-sesion-c-ve-ocupado.jpg" alt="Sesión C: el asiento F7 aparece con una equis, como ocupado" loading="lazy"><figcaption>Una tercera persona ve F7 como "×" ocupado, aunque nadie lo compró todavía (H-06).</figcaption></figure>
+    <figure><img src="capturas/09-ep02-resumen-y-pago.jpg" alt="Pantalla Resumen y pago con el asiento F7, el total y las opciones Pago digital y Pago en caja" loading="lazy"><figcaption>Resumen y pago (RF-016, RF-017, RF-023, RF-024).</figcaption></figure>
+    <figure><img src="capturas/10-ep02-confirmacion-a.jpg" alt="Confirmación de la sesión A: Compra confirmada, Fila F asiento 7" loading="lazy"><figcaption>1.º Sesión A paga: "Compra confirmada" para Fila F, asiento 7.</figcaption></figure>
+    <figure><img src="capturas/11-ep02-confirmacion-b.jpg" alt="Confirmación de la sesión B: también Compra confirmada para Fila F asiento 7, con otro código" loading="lazy"><figcaption>2.º Sesión B paga <strong>después</strong>: también confirmada, otro código, <strong>mismo asiento</strong> (H-01).</figcaption></figure>
+  </div>
+
+  <h3>Reproducirlo por consola (para repetir varias veces)</h3>
+<pre><code>npm start                                            # terminal 1: muestra el registro del servidor
+npm run ep02 -- --modo secuencial --repeticiones 3   # terminal 2: B paga cuando A ya tiene su confirmación
+npm run ep02                                         # pagos simultáneos, 3 repeticiones
+npm run ep02 -- --funcion 27 --asiento F7            # función y asiento concretos
+npm run base -- duplicados                           # lista los asientos vendidos dos veces</code></pre>
+  <p>Resultado observado en este equipo (30-11-2026):</p>
+  <table><thead><tr><th>Modo</th><th>Selección A/B</th><th>Pagos A/B</th><th>Resultado</th></tr></thead><tbody>
+    <tr><td><code>secuencial</code>, 3 repeticiones</td><td>201 / 201</td><td>201 / 201</td><td><strong>Doble venta en las 3</strong></td></tr>
+    <tr><td><code>simultaneo</code>, 3 repeticiones</td><td>201 / 201</td><td>201 / 201</td><td><strong>Doble venta en las 3</strong></td></tr>
+    <tr><td>Chrome real: A paga y después B</td><td>✓ / ✓</td><td>Confirmada / Confirmada</td><td><strong>Doble venta</strong> (CS-44C5PH y CS-T5U6YG)</td></tr>
+  </tbody></table>
+<pre><code>npm run base -- duplicados
+┌─────────┬─────────┬─────────┬────────┬────────────────────────┐
+│ (index) │ funcion │ asiento │ ventas │ codigos                │
+├─────────┼─────────┼─────────┼────────┼────────────────────────┤
+│ 0       │ 27      │ 'A2'    │ 2      │ 'CS-796TGV, CS-379FAN' │
+│ …       │ …       │ …       │ …      │ …                      │
+│ 6       │ 27      │ 'F7'    │ 2      │ 'CS-44C5PH, CS-T5U6YG' │
+└─────────┴─────────┴─────────┴────────┴────────────────────────┘</code></pre>
+
+  <h3>La evidencia más clara: el registro del servidor</h3>
+  <p>En la quinta línea, B empieza a pagar cuando F7 <strong>ya está vendido</strong> a A: <code>ya_vendidos=F7 recomprobado=no</code>. El servidor lo sabía y aun así cobró. En la segunda, <code>bloqueado_por_otra_sesion=si</code> muestra que también aceptó la doble selección sabiendo que el asiento estaba elegido.</p>
+<pre><code>[cinemaseat] 2026-11-30T02:51:16.744Z bloqueo_creado funcion=27 asiento=F7 sesion=2d75ebe7 vence=nunca bloqueado_por_otra_sesion=no
+[cinemaseat] 2026-11-30T02:51:16.853Z bloqueo_creado funcion=27 asiento=F7 sesion=341012f6 vence=nunca bloqueado_por_otra_sesion=si
+[cinemaseat] 2026-11-30T02:51:17.583Z pago_iniciado funcion=27 asientos=F7 sesion=2d75ebe7 ya_vendidos=ninguno recomprobado=no metodo=digital
+[cinemaseat] 2026-11-30T02:51:19.115Z reserva_escrita funcion=27 codigo=CS-44C5PH estado=confirmada sesion=2d75ebe7
+[cinemaseat] 2026-11-30T02:51:19.223Z pago_iniciado funcion=27 asientos=F7 sesion=341012f6 ya_vendidos=F7 recomprobado=no metodo=digital
+[cinemaseat] 2026-11-30T02:51:20.741Z reserva_escrita funcion=27 codigo=CS-T5U6YG estado=confirmada sesion=341012f6</code></pre>
+
+  <h3>Respuestas a las preguntas del documento</h3>
+  <table><thead><tr><th>Pregunta de EP-02</th><th>Respuesta en esta implementación</th></tr></thead><tbody>
+    <tr><td>¿Existen confirmaciones duplicadas?</td><td><strong>Sí, siempre</strong> que las dos sesiones lleguen a seleccionar el asiento</td></tr>
+    <tr><td>¿Qué sesión recibe un conflicto?</td><td><strong>Ninguna.</strong> Ni al seleccionar (dentro de los 5 s) ni al pagar</td></tr>
+    <tr><td>¿En qué punto se valida la disponibilidad?</td><td>Solo al seleccionar, y solo contra asientos ya vendidos. Al pagar no se valida</td></tr>
+    <tr><td>Efecto colateral</td><td>Los "disponibles" de la función bajan 2 por un solo asiento (H-03)</td></tr>
+  </tbody></table>
+
+  <h3>Si el requisito hubiera sido preciso</h3>
+  <p class="refined"><strong>RN-002 y RNF-007 refinados:</strong> "La disponibilidad se comprueba otra vez al confirmar el pago, en la misma operación que registra la compra. Un asiento pertenece como máximo a una reserva confirmada por función: si dos sesiones lo piden o lo pagan, exactamente una lo obtiene y la otra recibe 'asiento no disponible' (HTTP 409). Se verifica con 50 repeticiones de <code>npm run ep02</code> en ambos modos sin ninguna venta duplicada." La IA habría tenido que volver a comprobar al pagar, hacerlo dentro de una transacción y añadir <code>UNIQUE (showtime_id, seat_id)</code>. Nada de eso se deduce de "únicamente asientos disponibles" ni de "garantizar la integridad".</p>
+  <p><strong>Repetición:</strong> con ese cambio, <code>npm run ep02 -- --modo secuencial --repeticiones 50</code> debería dar siempre "una venta y un conflicto". Las tres pruebas <code>ESCENARIO ACORDADO</code> de EP-02 habría que invertirlas de acuerdo con el equipo.</p>
+</section>
+
+<!-- ============================================================ EP-03 -->
+<section id="ep03" aria-labelledby="t-ep03">
+  <h2 id="t-ep03">EP-03 · Rendimiento del catálogo sin paginación</h2>
+  <p class="lead">La cartelera envía y dibuja <strong>las 5.000 películas a la vez</strong>. Con red lenta y un procesador modesto, la página tarda <strong>4,6 s</strong> en terminar de cargar, frente a 1,5 s con 100 películas, y el navegador maneja 40.059 elementos.</p>
+
+  <h3>Por qué la IA no paginó</h3>
+  <p>Porque <strong>nadie lo pidió y nada lo exigía</strong>. RF-001 dice "mostrar las películas disponibles en cartelera": no dice cuántas por página, en qué orden, si hay "cargar más" o desplazamiento infinito. RNF-001 y RNF-009 piden que sea "rápido" y "fluido", sin un número contra el que medir. Leído literalmente, mostrar todas es correcto, y la IA eligió el orden alfabético por título porque tampoco se definió otro.</p>
+  <table><thead><tr><th>Requisito</th><th>Qué dice</th><th>Qué le falta</th></tr></thead><tbody>
+    <tr><td>RF-001</td><td>"Mostrar las películas disponibles en cartelera"</td><td>Paginación, tamaño de página (¿12, 24, 48?), orden, destacados</td></tr>
+    <tr><td>RNF-001</td><td>"Rápido y eficiente"</td><td>Un umbral: tiempo, tamaño, dispositivo y red de referencia</td></tr>
+    <tr><td>RNF-009</td><td>"Consultar la cartelera de manera rápida y fluida"</td><td>Volumen esperado de películas y objetivo verificable</td></tr>
+    <tr><td>RNF-008</td><td>"Escalable"</td><td>Hasta qué volumen y con qué degradación aceptable</td></tr>
+  </tbody></table>
+
+  <figure><img src="capturas/02-cartelera-5000.jpg" alt="Cartelera con el texto 5000 películas y las primeras tarjetas: Archivo a contraluz, Archivo a contraluz 10, Archivo a contraluz 11, Archivo a contraluz 12, Archivo a contraluz 2" loading="lazy"><figcaption>La cartelera con 5.000 películas. Fíjate en el orden: "Archivo a contraluz 10" va antes que "… 2" (H-18). Las películas reservables están enterradas en las posiciones 2.248 a 4.750.</figcaption></figure>
+
+  <h3>¿Se consulta una API? ¿Qué hay que mirar?</h3>
+  <p><strong>No hay una API de películas.</strong> El servidor consulta SQLite y genera el HTML completo. Por eso lo que se mide es la respuesta del documento <code>cartelera</code>:</p>
+  <ul>
+    <li><strong>Primer byte</strong> (TTFB, "Waiting for server response"): el tiempo del servidor consultando SQLite y generando el HTML. Es el equivalente al "tiempo de respuesta de la API".</li>
+    <li><strong>Descarga</strong> ("Content Download"): la transferencia por la red.</li>
+    <li><strong>Renderizado</strong>: lo que tarda el navegador en procesar el HTML, dibujar las tarjetas y activar la página (LCP, <code>load</code>).</li>
+  </ul>
+  <div class="callout info"><p><strong>Transferido frente a procesado.</strong> Next envía la página <strong>comprimida</strong>. Con 5.000 películas viajan por la red solo <strong>177 KB</strong>, pero el navegador tiene que descomprimir y procesar <strong>8,5 MB</strong> de HTML. En DevTools, la columna <em>Size</em> muestra los dos valores: arriba lo transferido y abajo el tamaño del recurso. Por eso el problema no es tanto la red como el trabajo del servidor y del navegador.</p></div>
+
+  <h3>Demostración en vivo: 100 frente a 5.000 películas</h3>
+  <p>Arranca <strong>dos servidores a la vez</strong>, cada uno con su base y su puerto, para comparar lado a lado:</p>
+<pre><code># PowerShell · terminal 1 (100 películas, puerto 3001)
+npm run build
+$env:CINEMASEAT_DATABASE_PATH = ".data/catalogo-100.sqlite"; $env:CINEMASEAT_CATALOG_SIZE = "100"
+npx next start -p 3001
+
+# PowerShell · terminal 2 (5.000 películas, puerto 3002)
+$env:CINEMASEAT_DATABASE_PATH = ".data/catalogo-5000.sqlite"; $env:CINEMASEAT_CATALOG_SIZE = "5000"
+npx next start -p 3002
+
+# Git Bash (equivalente)
+CINEMASEAT_DATABASE_PATH=.data/catalogo-100.sqlite  CINEMASEAT_CATALOG_SIZE=100  npx next start -p 3001
+CINEMASEAT_DATABASE_PATH=.data/catalogo-5000.sqlite CINEMASEAT_CATALOG_SIZE=5000 npx next start -p 3002</code></pre>
+  <ol class="steps">
+    <li>Abre <code>localhost:3001/cartelera</code> y <code>localhost:3002/cartelera</code> una vez cada una. La primera visita crea los datos y no cuenta.</li>
+    <li>Abre DevTools (<kbd>F12</kbd>) → pestaña <strong>Network</strong>. Marca <strong>Disable cache</strong> y filtra por <strong>Doc</strong>.</li>
+    <li>Recarga (<kbd>Ctrl</kbd> + <kbd>R</kbd>). Selecciona la fila <code>cartelera</code>: anota <em>Size</em> (transferido / recurso) y <em>Time</em>. En la pestaña <strong>Timing</strong> verás "Waiting for server response" (servidor) y "Content Download" (red).</li>
+    <li>Abajo, en la barra de estado de Network, anota <strong>DOMContentLoaded</strong> y <strong>Load</strong>.</li>
+    <li>Ahora simula un móvil: en el desplegable de <em>Throttling</em> de Network elige <strong>Slow 4G</strong> y, en la pestaña <strong>Performance</strong> (icono de engranaje), pon <strong>CPU: 4x slowdown</strong>. Recarga y compara: con 5.000 películas la espera se nota a simple vista.</li>
+    <li>En <strong>Performance</strong>, pulsa el botón de grabar recarga: aparecen el marcador <strong>LCP</strong> y los bloques largos de "Parse HTML" y de la ejecución del script.</li>
+    <li>Repite tres veces por volumen, con el mismo navegador y sin otras pestañas.</li>
+  </ol>
+  <div class="callout"><p><strong>Detalle observable con 5.000 películas:</strong> el filtro de "Género" aparece <strong>vacío</strong> durante cerca de un segundo, hasta que la página se activa en el navegador (hidratación). Con 100 películas no se nota. Es una forma visible de enseñar el "tiempo hasta poder usar la página".</p></div>
+
+  <h3>Mediciones reales</h3>
+  <h4>Servidor (<code>npm run ep03</code>, 3 repeticiones, media)</h4>
+  <table><thead><tr><th class="num">Películas</th><th class="num">Primer byte</th><th class="num">Total</th><th class="num">HTML</th><th class="num">Tarjetas</th></tr></thead><tbody>
+    <tr><td class="num">10</td><td class="num">9 ms</td><td class="num">9 ms</td><td class="num">36 KiB</td><td class="num">10</td></tr>
+    <tr><td class="num">100</td><td class="num">13 ms</td><td class="num">15 ms</td><td class="num">188 KiB</td><td class="num">100</td></tr>
+    <tr><td class="num">500</td><td class="num">38 ms</td><td class="num">43 ms</td><td class="num">866 KiB</td><td class="num">500</td></tr>
+    <tr><td class="num">1.000</td><td class="num">61 ms</td><td class="num">69 ms</td><td class="num">1.715 KiB</td><td class="num">1.000</td></tr>
+    <tr><td class="num">5.000</td><td class="num">248 ms</td><td class="num">279 ms</td><td class="num">8.524 KiB</td><td class="num">5.000</td></tr>
+  </tbody></table>
+  <h4>Chrome real, sin limitación (3 repeticiones, caché desactivada)</h4>
+  <table><thead><tr><th class="num">Películas</th><th class="num">Viaja por la red</th><th class="num">HTML a procesar</th><th class="num">Nodos del DOM</th><th class="num">Primer byte</th><th class="num">Página cargada</th><th class="num">LCP</th></tr></thead><tbody>
+    <tr><td class="num">100</td><td class="num">12 KB</td><td class="num">188 KB</td><td class="num">865</td><td class="num">24 ms</td><td class="num">123 ms</td><td class="num">112 ms</td></tr>
+    <tr><td class="num">1.000</td><td class="num">46 KB</td><td class="num">1,7 MB</td><td class="num">8.059</td><td class="num">88 ms</td><td class="num">257 ms</td><td class="num">211 ms</td></tr>
+    <tr><td class="num">5.000</td><td class="num">177 KB</td><td class="num">8,5 MB</td><td class="num">40.059</td><td class="num">370 ms</td><td class="num">902 ms</td><td class="num">520 ms</td></tr>
+  </tbody></table>
+  <h4>Chrome con red lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta</h4>
+  <table><thead><tr><th class="num">Películas</th><th class="num">Página cargada</th><th class="num">LCP</th><th>Lectura</th></tr></thead><tbody>
+    <tr><td class="num">100</td><td class="num">1,5 s</td><td class="num">0,8 s</td><td>Fluido</td></tr>
+    <tr><td class="num">1.000</td><td class="num">1,7 s</td><td class="num">1,2 s</td><td>Aceptable</td></tr>
+    <tr><td class="num">5.000</td><td class="num"><strong>4,6 s</strong></td><td class="num"><strong>2,6 s</strong></td><td><strong>Se nota la espera</strong>; LCP por encima de 2,5 s (umbral habitual de "bueno")</td></tr>
+  </tbody></table>
+  <p><strong>Navegación interna</strong> (clic en "Ver cartelera" desde el inicio): Next pide la página por <code>fetch</code> (<code>/cartelera?_rsc=…</code>, tipo Fetch/XHR). Tarda unos 0,1 s con 100 películas, 0,19 s con 1.000 y 0,86 s con 5.000.</p>
+  <p><strong>Cómo leerlo:</strong> el tiempo del servidor, el HTML y los nodos crecen de forma lineal con el catálogo. Ninguna cifra "falla", porque no hay ningún umbral escrito. <strong>Ese es el hallazgo</strong>: RNF-001 y RNF-009 no se pueden verificar tal como están.</p>
+
+  <h3>Si el requisito hubiera sido preciso</h3>
+  <p class="refined"><strong>RF-001 + RNF-009 refinados:</strong> "La cartelera muestra 24 películas por página, ordenadas por fecha de estreno, con navegación entre páginas. Solo aparecen películas con al menos una función en los próximos 7 días. Con 5.000 películas en la base, en Slow 4G y CPU 4x, la primera página tiene un LCP menor de 2,5 s y transfiere menos de 200 KB." Con eso la IA habría implementado <code>LIMIT 24 OFFSET …</code> con un parámetro <code>?pagina=</code>, un orden definido y el filtro de disponibles.</p>
+  <p><strong>Repetición:</strong> tras paginar, ejecuta otra vez <code>npm run ep03</code> y la medición de Chrome con los mismos volúmenes y compara, sin presuponer la mejora.</p>
+</section>
+
+<!-- ============================================================ HALLAZGOS -->
+<section id="hallazgos" aria-labelledby="t-hall">
+  <h2 id="t-hall">Los 19 hallazgos, uno por uno</h2>
+  <p>Cada ficha responde a lo mismo: qué requisito lo origina, qué hizo la IA, dónde se ve en la aplicación, cómo reproducirlo (navegador y consola) y qué habría cambiado un requisito preciso. <span class="label acordado">ACORDADO</span> = el equipo eligió reproducirlo. <span class="label supuesto">SUPUESTO</span> = apareció solo, por un hueco del requisito.</p>
+  <p class="muted">En los comandos, sustituye <code>27</code> por el número de tu función (está en la URL <code>/funciones/27</code>) y <code>213</code> por el id del asiento (abre <code>localhost:3000/api/funciones/27/asientos</code> en el navegador y busca <code>"row":"F","number":7</code>).</p>
+
+  <h3 class="muted" style="font-size:1rem;margin-top:8px">Concurrencia e integridad</h3>
+
+  <article class="finding" id="h01" aria-labelledby="t-h01">
+    <h3 id="t-h01"><span class="label acordado">ACORDADO</span>H-01 · El mismo asiento se vende dos veces, aunque la segunda persona pague mucho después</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RN-002 "únicamente asientos disponibles" sin decir <em>cuándo</em> se comprueba; RNF-007 "integridad" y RNF-005 "simultáneos" sin criterio verificable.</dd>
+      <dt>Qué hizo la IA</dt><dd>Por decisión del equipo: la disponibilidad se comprueba solo al seleccionar; al pagar <strong>no se vuelve a comprobar</strong> y se escribe sin transacción ni restricción única (<code>checkout</code> en <code>src/server/reservations.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>Dos pantallas <code>/reservas/CS-…</code> con el mismo asiento (capturas 10 y 11); en el registro, <code>ya_vendidos=F7 recomprobado=no</code>; <code>npm run base -- duplicados</code>.</dd>
+      <dt>Reproducir</dt><dd>Navegador: <a href="#ep02">EP-02</a>, pasos 1 a 6 (A paga y después B). Consola: <code>npm run ep02 -- --modo secuencial</code> y luego <code>npm run base -- duplicados</code>.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Al confirmar el pago se vuelve a comprobar la disponibilidad; si el asiento ya se vendió, el pago se rechaza con 'asiento no disponible'." → nueva comprobación al pagar, transacción y restricción única.</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h02" aria-labelledby="t-h02">
+    <h3 id="t-h02"><span class="label acordado">ACORDADO</span>H-02 · Dos personas ven el mismo asiento como "✓ seleccionado"</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-014: los asientos se mantienen disponibles "<em>para el usuario</em>". No dice "solo para él".</dd>
+      <dt>Qué hizo la IA</dt><dd>Al bloquear solo comprueba reservas confirmadas, no bloqueos de otras sesiones (<code>holdSeat</code> en <code>src/server/seats.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>Mapa de <code>/funciones/[id]</code> en las dos sesiones (capturas 06 y 07); en el registro, <code>bloqueado_por_otra_sesion=si</code>.</dd>
+      <dt>Reproducir</dt><dd>Navegador: EP-02 pasos 1 a 3. Consola: <code>npm run ep02</code> (columna "Bloqueos A/B" = 201/201).</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Mientras una persona tiene un asiento seleccionado, nadie más puede seleccionarlo hasta que lo libere o venza."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h03" aria-labelledby="t-h03">
+    <h3 id="t-h03"><span class="label supuesto">SUPUESTO</span>H-03 · Los "disponibles" bajan 2 por un solo asiento</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-008 "mantener actualizada la disponibilidad de las funciones", sin definir qué es "disponible".</dd>
+      <dt>Qué hizo la IA</dt><dd>Disponibles = capacidad − asientos confirmados − <strong>bloqueos</strong> vigentes. Cuenta bloqueos, no asientos (<code>src/server/showtimes.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>"Disponibles X de Y" en <code>/funciones/[id]</code> y "N asientos disponibles" en la ficha de la película.</dd>
+      <dt>Reproducir</dt><dd>Anota los disponibles de la función. Haz que A y B seleccionen el mismo asiento (EP-02 pasos 1 a 3). Recarga <code>/funciones/[id]</code>: bajó en 2, no en 1.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Disponibles = asientos sin reserva confirmada ni selección vigente, contando cada asiento una sola vez."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h04" aria-labelledby="t-h04">
+    <h3 id="t-h04"><span class="label acordado">ACORDADO</span>H-04 · La interfaz impide pulsar un asiento bloqueado, pero la API lo acepta</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RNF-007 y RNF-004: la integridad y la seguridad no dicen <em>dónde</em> se validan.</dd>
+      <dt>Qué hizo la IA</dt><dd>La comprobación de bloqueos ajenos solo existe en la lectura (el mapa pinta "×"); la escritura no la repite.</dd>
+      <dt>Dónde se ve</dt><dd>En el navegador B el asiento sale "×" y deshabilitado; por consola, el mismo asiento se bloquea con 201.</dd>
+      <dt>Reproducir</dt><dd>Selecciona F7 en el navegador A. Luego, por consola, pídelo como otra persona (sin cookie):
+<pre><code># Git Bash
+SERVIDOR=localhost:3000
+curl -i -X POST "http://$SERVIDOR/api/funciones/27/bloqueos" -H "Content-Type: application/json" -d '{"seatId":213}'
+
+# PowerShell
+$servidor = "localhost:3000"
+Invoke-RestMethod -Method Post -Uri "http://$servidor/api/funciones/27/bloqueos" -ContentType "application/json" -Body '{"seatId":213}'</code></pre>
+      Responde 201 aunque A lo tiene. También lo muestra la última línea de <code>npm run ep01 -- --minutos 0.2 --intervalo 5</code>.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Toda regla de disponibilidad se valida en el servidor en el momento de escribir, no solo en la interfaz."</dd>
+    </dl>
+  </article>
+
+  <h3 class="muted" style="font-size:1rem">Bloqueos y abandono</h3>
+
+  <article class="finding" id="h05" aria-labelledby="t-h05">
+    <h3 id="t-h05"><span class="label acordado">ACORDADO</span>H-05 · Quien abandona deja los asientos bloqueados para siempre</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-014 "mientras realiza su reserva": no dice cuánto dura ni cómo se detecta que la persona se fue.</dd>
+      <dt>Qué hizo la IA</dt><dd>Por decisión del equipo, el bloqueo <strong>no caduca</strong> (<code>vence = nunca</code>). Cerrar la pestaña no libera nada y, si la persona vuelve, los asientos quedan <code>abandonado</code>: tampoco ella puede usarlos.</dd>
+      <dt>Dónde se ve</dt><dd>Mapa de otra sesión con "×" indefinidamente; el texto "Apartamos tus asientos mientras realizas tu reserva" sin hora; <code>npm run base -- bloqueos</code>.</dd>
+      <dt>Reproducir</dt><dd><a href="#ep01">EP-01</a> completo, o <code>npm run ep01</code> ("Cambios observados: 0").</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"La selección dura como máximo 10 minutos desde el último cambio; al cerrar la pestaña o tras 2 minutos sin actividad se libera."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h06" aria-labelledby="t-h06">
+    <h3 id="t-h06"><span class="label supuesto">SUPUESTO</span>H-06 · Un asiento "en proceso" se ve igual que uno vendido</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-010 define solo tres estados: disponible, ocupado y seleccionado.</dd>
+      <dt>Qué hizo la IA</dt><dd>Lo que otra persona eligió (o abandonó) se muestra como "ocupado" ("×"), aunque nunca se haya vendido.</dd>
+      <dt>Dónde se ve</dt><dd>Mapa de <code>/funciones/[id]</code> (captura 08). El lector de pantalla anuncia "ocupado".</dd>
+      <dt>Reproducir</dt><dd>Selecciona un asiento en A y cierra la pestaña; ábrelo en B: sale "×" para siempre. Nadie en B puede saber si está vendido o abandonado.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Cuatro estados: disponible, en proceso (con hora de liberación), ocupado y seleccionado."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h07" aria-labelledby="t-h07">
+    <h3 id="t-h07"><span class="label supuesto">SUPUESTO</span>H-07 · Al cerrar el navegador, la persona pierde para siempre sus propios asientos y su confirmación</h3>
+    <dl>
+      <dt>Requisito</dt><dd>Ningún requisito define la identidad del usuario. La autenticación está excluida y RF-018 no aclara qué es "sin perder su selección".</dd>
+      <dt>Qué hizo la IA</dt><dd>La identidad es una cookie anónima que se borra al cerrar el navegador (<code>src/server/session.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>Al volver, el mapa muestra los asientos propios con "×", y como el bloqueo no caduca, <strong>no vuelven a estar libres nunca</strong>. La página <code>/reservas/CS-…</code> de una compra anterior responde 404.</dd>
+      <dt>Reproducir</dt><dd>En una ventana de incógnito, selecciona asientos (o compra y anota la URL de la confirmación). Cierra la ventana de incógnito. Abre otra y vuelve a la función o a esa URL.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"La selección y las confirmaciones se asocian a un correo electrónico y se pueden recuperar desde cualquier dispositivo."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h08" aria-labelledby="t-h08">
+    <h3 id="t-h08"><span class="label acordado">ACORDADO</span><span class="label supuesto">SUPUESTO</span>H-08 · Una función aparece "Agotada" sin haber vendido nada</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-014 sin caducidad (decisión del equipo) más RF-008 "mantener actualizada la disponibilidad", que no define qué cuenta como disponible.</dd>
+      <dt>Qué hizo la IA</dt><dd>Los bloqueos abandonados se acumulan y se restan de los disponibles (<code>src/server/showtimes.ts</code>). Cuando llegan a 0, la ficha marca la función "Agotada".</dd>
+      <dt>Dónde se ve</dt><dd>Ficha de la película: el horario sale "Agotada" (captura 15). En <code>/funciones/[id]</code>: "Disponibles 0 de 48". <code>npm run base -- reservas</code> no muestra ninguna venta.</dd>
+      <dt>Reproducir</dt><dd>En una sesión, pulsa todas las butacas libres de una función de la Sala 3 (48 asientos) y cierra la pestaña. Abre la ficha de esa película en otra sesión: el horario aparece "Agotada". Verificado: la función tenía 4 asientos ocupados de demostración; al bloquear los 44 libres, sin comprar ninguno, pasó a "0 de 48" y "Agotada".</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Una función está agotada cuando todos sus asientos tienen una reserva confirmada; las selecciones en curso caducan a los 10 minutos y no cuentan como venta."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h09" aria-labelledby="t-h09">
+    <h3 id="t-h09"><span class="label supuesto">SUPUESTO</span>H-09 · "Pago en caja" ocupa asientos para siempre</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RN-004 (ocupado al <em>confirmar</em>) y RN-006 (compra válida al <em>completar el pago</em>) se contradicen para el pago en caja, que se completa después.</dd>
+      <dt>Qué hizo la IA</dt><dd>El pago en caja confirma en el acto y nunca vence.</dd>
+      <dt>Dónde se ve</dt><dd><code>/reservas/CS-…</code> dice "Reserva confirmada. Paga $X en la caja…" (captura 13). El asiento queda "×" sin fecha de fin; <code>npm run base -- reservas</code> lo muestra <code>confirmada</code> con método <code>caja</code>.</dd>
+      <dt>Reproducir</dt><dd>Selecciona un asiento → Continuar al pago → "Pago en caja" → "Reservar y pagar en caja".</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Una reserva con pago en caja queda pendiente y se libera 30 minutos antes de la función si no se paga."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h10" aria-labelledby="t-h10">
+    <h3 id="t-h10"><span class="label supuesto">SUPUESTO</span>H-10 · Un pago rechazado deja una reserva fallida y los asientos bloqueados para siempre</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-026 y RF-027 piden "informar" y "actualizar el estado según el resultado", sin definir los estados ni qué pasa con los asientos.</dd>
+      <dt>Qué hizo la IA</dt><dd>Crea una reserva <code>pago_rechazado</code> que no ocupa asientos; los bloqueos <strong>siguen para siempre</strong> y cada reintento crea otra reserva.</dd>
+      <dt>Dónde se ve</dt><dd><code>/reservas/CS-…</code> con "El pago fue rechazado" y "Intentar de nuevo" (captura 12); <code>npm run base -- reservas</code> lista la fallida y la nueva.</dd>
+      <dt>Reproducir</dt><dd>Selecciona → Continuar al pago → "Pago digital" → "Rechazado" → Pagar. Luego "Intentar de nuevo" con "Aprobado".</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Una reserva pasa por pendiente → pagada o rechazada; tras un rechazo se permiten 3 reintentos sobre la misma reserva y luego se liberan los asientos."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h11" aria-labelledby="t-h11">
+    <h3 id="t-h11"><span class="label supuesto">SUPUESTO</span>H-11 · Una sola persona puede bloquear la sala entera, para siempre</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RN-003 "el usuario podrá seleccionar los asientos que necesite" y RF-011 "uno o varios".</dd>
+      <dt>Qué hizo la IA</dt><dd>No hay límite de asientos por persona ni por compra.</dd>
+      <dt>Dónde se ve</dt><dd>En otra sesión, el mapa entero aparece con "×".</dd>
+      <dt>Reproducir</dt><dd>En la sesión A pulsa todas las butacas libres de una función (la Sala 3 es la más pequeña: 48 asientos). En B la función queda sin asientos <strong>para siempre</strong>, sin haber comprado nada (ver H-08).</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Máximo 10 asientos por compra y por sesión."</dd>
+    </dl>
+  </article>
+
+  <h3 class="muted" style="font-size:1rem">Catálogo, búsqueda y disponibilidad</h3>
+
+  <article class="finding" id="h12" aria-labelledby="t-h12">
+    <h3 id="t-h12"><span class="label acordado">ACORDADO</span>H-12 · La cartelera envía 5.000 películas en una página</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-001 sin paginación ni tamaño de página; RNF-001 y RNF-009 sin umbral.</dd>
+      <dt>Qué hizo la IA</dt><dd>Muestra todas, ordenadas por título (<code>getCatalog</code> en <code>src/server/catalog.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd><code>/cartelera</code>: "5000 películas", 40.059 nodos y 8,5 MB de HTML.</dd>
+      <dt>Reproducir</dt><dd><a href="#ep03">EP-03</a>: <code>npm run ep03</code> y la demostración 100 frente a 5.000 en DevTools.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"24 películas por página; LCP menor de 2,5 s con 5.000 películas en Slow 4G."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h13" aria-labelledby="t-h13">
+    <h3 id="t-h13"><span class="label supuesto">SUPUESTO</span>H-13 · 4.988 películas están en cartelera pero no tienen funciones</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-001 dice "películas disponibles en cartelera" sin definir "disponible".</dd>
+      <dt>Qué hizo la IA</dt><dd>Toda película de la base está en cartelera; solo las 12 destacadas tienen funciones.</dd>
+      <dt>Dónde se ve</dt><dd><code>/peliculas/500</code>: "No quedan funciones para este día" en los 7 días (captura 05).</dd>
+      <dt>Reproducir</dt><dd>Abre cualquier película generada desde la cartelera, por ejemplo "Sombra del norte", y recorre los 7 días.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"La cartelera solo muestra películas con al menos una función en los próximos 7 días."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h14" aria-labelledby="t-h14">
+    <h3 id="t-h14"><span class="label supuesto">SUPUESTO</span>H-14 · Buscar "orbita" no encuentra "Órbita cero"</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-003 "buscar y filtrar" sin reglas de coincidencia (mayúsculas, tildes, palabras parciales).</dd>
+      <dt>Qué hizo la IA</dt><dd><code>LIKE</code> de SQLite, que solo ignora mayúsculas en letras sin tilde.</dd>
+      <dt>Dónde se ve</dt><dd><code>/cartelera?q=orbita</code> → "0 películas encontradas" (captura 03). <code>/cartelera?q=Órbita</code> sí la encuentra.</dd>
+      <dt>Reproducir</dt><dd>Escribe "orbita" en el buscador de la cartelera y pulsa Buscar. Prueba también "ORBITA" y "órbita": tampoco encuentran "Órbita cero".</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"La búsqueda ignora mayúsculas y tildes y encuentra coincidencias parciales del título."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h15" aria-labelledby="t-h15">
+    <h3 id="t-h15"><span class="label supuesto">SUPUESTO</span>H-15 · Los disponibles de la ficha no se actualizan solos</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-008 "mantener actualizada la disponibilidad", sin decir en qué pantallas ni con qué frecuencia.</dd>
+      <dt>Qué hizo la IA</dt><dd>Solo el mapa de asientos se actualiza cada 5 s; la ficha de la película calcula los disponibles al cargar.</dd>
+      <dt>Dónde se ve</dt><dd>"N asientos disponibles" en los horarios de <code>/peliculas/[id]</code> (captura 04).</dd>
+      <dt>Reproducir</dt><dd>Abre <code>/peliculas/1</code> en A. En B compra dos asientos de un horario de esa ficha. En A el número no cambia hasta recargar.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Toda cifra de disponibilidad visible tiene como máximo 10 segundos de antigüedad."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h16" aria-labelledby="t-h16">
+    <h3 id="t-h16"><span class="label acordado">ACORDADO</span>H-16 · El mapa consulta al servidor cada 5 s, aunque nadie lo mire</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RNF-006 "tiempo real" sin frescura medible ni coste aceptable.</dd>
+      <dt>Qué hizo la IA</dt><dd><em>Polling</em> cada 5 s (decisión del equipo) que no se detiene con la pestaña en segundo plano; el navegador puede espaciarlo.</dd>
+      <dt>Dónde se ve</dt><dd>DevTools → Network → filtro Fetch/XHR: una petición <code>asientos</code> cada 5 s.</dd>
+      <dt>Reproducir</dt><dd>Abre una función con Network abierto, cambia a otra pestaña un minuto y vuelve: las peticiones siguieron.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Cambios visibles en un máximo de 5 s solo mientras la pestaña está visible; con 200 personas mirando la misma función, el servidor responde en menos de 200 ms."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h17" aria-labelledby="t-h17">
+    <h3 id="t-h17"><span class="label supuesto">SUPUESTO</span>H-17 · Una fecha inválida muestra hoy sin avisar</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-006 "seleccionar la fecha" sin rango ni manejo de errores.</dd>
+      <dt>Qué hizo la IA</dt><dd>Ofrece 7 días; cualquier otra fecha se trata como hoy.</dd>
+      <dt>Dónde se ve</dt><dd><code>/peliculas/1?fecha=2000-01-01</code> muestra los horarios de hoy, sin mensaje.</dd>
+      <dt>Reproducir</dt><dd>Escribe esa URL a mano, o una fecha de dentro de 30 días.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Solo se puede consultar entre hoy y 7 días después; otra fecha muestra un aviso."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h18" aria-labelledby="t-h18">
+    <h3 id="t-h18"><span class="label supuesto">SUPUESTO</span>H-18 · Las películas reservables quedan enterradas y el orden pone "10" antes que "2"</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-001 no define orden ni destacados.</dd>
+      <dt>Qué hizo la IA</dt><dd>Orden alfabético de texto por título.</dd>
+      <dt>Dónde se ve</dt><dd><code>/cartelera</code>: "La última función" en la posición 2.248, "Marea alta" en la 2.748 y "Volcanes" en la 4.750; "Archivo a contraluz 10" antes que "… 2" (captura 02).</dd>
+      <dt>Reproducir</dt><dd>Abre la cartelera e intenta llegar a una película que tenga funciones sin usar el buscador.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Ordenar por fecha de estreno, con los estrenos de la semana primero; numeración natural en los títulos."</dd>
+    </dl>
+  </article>
+
+  <article class="finding" id="h19" aria-labelledby="t-h19">
+    <h3 id="t-h19"><span class="label acordado">ACORDADO</span>H-19 · Salir del pago y volver bloquea tus propios asientos, aunque solo pulses "Volver a los asientos"</h3>
+    <dl>
+      <dt>Requisito</dt><dd>RF-014 "mientras realiza su reserva" choca con RF-018 "navegar entre las etapas sin perder su selección". Ninguno dice cuál manda ni qué es abandonar.</dd>
+      <dt>Qué hizo la IA</dt><dd>Por decisión del equipo: abrir el pago marca los asientos <code>en_pago</code>; abrir otra vez el mapa o el pago sin haber pagado los marca <code>abandonado</code> (<code>visitPurchaseStep</code> en <code>src/server/seats.ts</code>).</dd>
+      <dt>Dónde se ve</dt><dd>Aviso "Saliste del proceso de compra" en <code>/funciones/[id]</code> y en <code>/funciones/[id]/compra</code> (capturas 16 y 18); asientos propios con "×"; 409 <code>proceso_abandonado</code> al pagar; <code>npm run base -- bloqueos</code> con <code>estado = abandonado</code>.</dd>
+      <dt>Reproducir</dt><dd>Selecciona asientos → "Continuar al pago" → pulsa "Volver a los asientos" (o recarga el pago con <kbd>F5</kbd>). Consola: <code>npm run ep01</code>.</dd>
+      <dt>Si el requisito dijera…</dt><dd class="refined">"Navegar entre etapas, volver atrás o recargar conserva la selección; solo se pierde al cerrar la pestaña o tras 2 minutos sin actividad, y entonces se libera para todos."</dd>
+    </dl>
+  </article>
+
+  <div class="grid2">
+    <figure><img src="capturas/03-busqueda-orbita.jpg" alt="Cartelera buscando orbita: 0 películas encontradas" loading="lazy"><figcaption>H-14: "orbita" no encuentra "Órbita cero".</figcaption></figure>
+    <figure><img src="capturas/05-pelicula-generada-sin-funciones.jpg" alt="Ficha de una película generada con el mensaje No quedan funciones para este día" loading="lazy"><figcaption>H-13: película en cartelera sin ninguna función.</figcaption></figure>
+    <figure><img src="capturas/04-ficha-funciones.jpg" alt="Ficha de La última función con 7 fechas y un horario de 14:30 con 40 asientos disponibles" loading="lazy"><figcaption>H-15: "40 asientos disponibles" se calcula al cargar.</figcaption></figure>
+    <figure><img src="capturas/12-pago-rechazado.jpg" alt="Pantalla El pago fue rechazado: Tus asientos siguen apartados mientras realizas tu reserva, con el botón Intentar de nuevo" loading="lazy"><figcaption>H-10: pago rechazado; los asientos siguen apartados "mientras realizas tu reserva", es decir, para siempre.</figcaption></figure>
+    <figure><img src="capturas/13-pago-en-caja.jpg" alt="Pantalla Reserva confirmada con el mensaje Paga en la caja del cine antes de la función" loading="lazy"><figcaption>H-09: "pago en caja" confirma y ocupa sin vencimiento.</figcaption></figure>
+    <figure><img src="capturas/14-movil-sala.jpg" alt="Mapa de asientos en un móvil de 390 píxeles con desplazamiento horizontal" loading="lazy" style="max-width:260px"><figcaption>Mapa en móvil (390 px): se desplaza en horizontal dentro de su propia zona.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================================================ RNF -->
+<section id="rnf" aria-labelledby="t-rnf">
+  <h2 id="t-rnf">RNF que no se pueden verificar tal como están escritos</h2>
+  <p>Estos requisitos no producen un error visible, pero tampoco se pueden aprobar ni rechazar: no hay número, dispositivo ni lista contra la que comprobar. Esto también es un resultado de la POC.</p>
+  <table><thead><tr><th>Requisito</th><th>Problema</th><th>Cómo hacerlo verificable</th></tr></thead><tbody>
+    <tr><td><span class="label rnf">RNF-001</span><span class="label rnf">RNF-009</span> "rápido", "fluido"</td><td>Sin umbral ni dispositivo de referencia</td><td>"LCP &lt; 2,5 s y TTFB &lt; 300 ms (p95) con 5.000 películas en Slow 4G y CPU 4x"</td></tr>
+    <tr><td><span class="label rnf">RNF-002</span> "intuitiva, moderna"</td><td>Opinión, no criterio</td><td>"5 de 6 personas completan una compra sin ayuda en menos de 3 minutos"</td></tr>
+    <tr><td><span class="label rnf">RNF-003</span><span class="label rnf">RNF-010</span> "dispositivos", "principales navegadores"</td><td>Sin lista; no hay pruebas E2E instaladas</td><td>"Chrome, Edge, Firefox y Safari en sus dos últimas versiones; anchos de 360, 768 y 1440 px"</td></tr>
+    <tr><td><span class="label rnf">RNF-004</span> "seguridad de la información"</td><td>No se definen datos personales; la cookie no lleva <code>Secure</code> porque la POC corre en <code>http</code></td><td>"Cookies <code>Secure</code> y <code>HttpOnly</code> en HTTPS; ninguna reserva visible sin su código y correo"</td></tr>
+    <tr><td><span class="label rnf">RNF-005</span><span class="label rnf">RNF-007</span> "simultáneos", "integridad"</td><td>Sin carga ni criterio de conflicto (ver EP-02)</td><td>"200 sesiones simultáneas; cero ventas duplicadas en 50 repeticiones"</td></tr>
+    <tr><td><span class="label rnf">RNF-006</span> "tiempo real"</td><td>Sin frescura medible (ver H-15 y H-16)</td><td>"Cualquier cambio de disponibilidad se ve en menos de 5 s"</td></tr>
+    <tr><td><span class="label rnf">RNF-008</span> "escalable y fácil de mantener"</td><td>Sin volumen objetivo ni métrica</td><td>"Soporta 10 veces el volumen actual con degradación menor del 20 %"</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============================================================ PRUEBAS -->
+<section id="pruebas" aria-labelledby="t-pru">
+  <h2 id="t-pru">Pruebas automáticas</h2>
+  <p>Hay <strong>29 pruebas</strong> con <code>node:test</code>, integrado en Node, sin Playwright. Cada archivo arranca su propio servidor de producción con una <strong>base temporal</strong>: nunca tocan tu <code>.data/cinemaseat.sqlite</code>. Usan 12 películas para ser rápidas y deterministas, salvo la de catálogo masivo, que usa 100.</p>
+<pre><code>npm run build                                               # siempre antes de probar
+npm test                                                    # las 29 (unos 10 segundos)
+node --test tests/reservas.test.mjs                         # un solo archivo
+node --test --test-name-pattern="ESCENARIO" tests/*.test.mjs   # solo los escenarios acordados</code></pre>
+  <table><thead><tr><th>Archivo</th><th class="num">Pruebas</th><th>Qué comprueba</th></tr></thead><tbody>
+    <tr><td><code>cartelera.test.mjs</code></td><td class="num">4</td><td>RF-001 (12 películas), RF-003 (búsqueda y género), <strong>supuesto</strong> "orbita" sin resultados (H-14), RF-002/RF-004 (ficha y 404)</td></tr>
+    <tr><td><code>catalogo-masivo.test.mjs</code></td><td class="num">2</td><td>EP-03: las 100 películas en una sola página; las generadas sin funciones (H-13)</td></tr>
+    <tr><td><code>funciones.test.mjs</code></td><td class="num">4</td><td>RF-005/RF-006 (7 fechas), <strong>supuesto</strong> fecha inválida → hoy (H-17), RF-007/RF-008 (sala), RN-001 (función iniciada)</td></tr>
+    <tr><td><code>asientos.test.mjs</code></td><td class="num">6</td><td>RF-009/RF-010 (mapa), RF-011/RF-012 (bloquear, quitar), <strong>ESCENARIO ACORDADO EP-01</strong>: el bloqueo no caduca nunca y quien sale del pago y vuelve pierde sus asientos, RN-001/RN-002 (errores), <strong>ESCENARIO ACORDADO EP-02</strong>: doble bloqueo</td></tr>
+    <tr><td><code>reservas.test.mjs</code></td><td class="num">6</td><td>Pago aprobado y asientos ocupados, pago rechazado y reintento, pago en caja, errores (incluida la selección quitada), <strong>ESCENARIO ACORDADO</strong>: doble venta pagando después y doble venta pagando a la vez</td></tr>
+    <tr><td><code>health.test.mjs</code></td><td class="num">2</td><td>Salud SQLite 200 y 503 sin filtrar detalles</td></tr>
+    <tr><td><code>smoke.test.mjs</code></td><td class="num">1</td><td>El inicio responde HTML</td></tr>
+    <tr><td><code>ui-organization.test.mjs</code></td><td class="num">4</td><td>Organización de la UI, paleta, guías y que <code>/ui</code> no sea pública</td></tr>
+  </tbody></table>
+  <div class="callout"><p><strong>Las pruebas "ESCENARIO ACORDADO" afirman el fallo.</strong> Comprueban que el bloqueo <em>no caduca</em> y que la doble venta <em>ocurre</em> (pagando a la vez o después), porque eso es lo acordado. Si el equipo decide corregirlo, hay que invertirlas: que el bloqueo venza y que exactamente una compra gane.</p></div>
+  <p><strong>Lo que las pruebas no cubren:</strong> la interacción en el navegador (pulsar butacas, el <em>polling</em> en vivo). Para esta guía se verificó aparte con Chrome real, recorriendo el flujo completo con dos sesiones independientes; no hubo errores en la consola.</p>
+</section>
+
+<!-- ============================================================ GUION -->
+<section id="guion" aria-labelledby="t-guion">
+  <h2 id="t-guion">Guion sugerido para presentar (unos 20 minutos)</h2>
+  <ol class="steps">
+    <li><strong>Antes de empezar:</strong> borra la base (<a href="#reiniciar">Reiniciar</a>), ejecuta <code>npm run build</code> y <code>npm start</code>, abre la cartelera una vez y deja abiertos Chrome y Edge lado a lado. Ten preparada una salida de <code>npm run ep01</code>: tarda 6 minutos.</li>
+    <li><strong>El propósito (2 min):</strong> requisitos ambiguos → la IA supone → consecuencias. Enseña la tabla de <a href="#decisiones">decisiones</a> y un par de <a href="#supuestos">supuestos</a>.</li>
+    <li><strong>Recorrido feliz (2 min):</strong> cartelera → película → función → asientos → pago → confirmación. "Funciona".</li>
+    <li><strong>EP-02 en vivo (5 min):</strong> el mismo F7 en los dos navegadores; A paga y, con calma, después paga B: dos confirmaciones. Enseña en el registro <code>ya_vendidos=F7 recomprobado=no</code> y <code>npm run base -- duplicados</code>.</li>
+    <li><strong>EP-01 (3 min):</strong> en vivo, selecciona dos asientos, entra al pago y pulsa "Volver a los asientos": aparece "Saliste del proceso de compra" y ya no puedes ni continuar ni quitarlos. Enseña <code>npm run base -- bloqueos</code> con <code>estado = abandonado</code> y remata con la función "Agotada" sin ventas.</li>
+    <li><strong>EP-03 (4 min):</strong> dos servidores (100 y 5.000), DevTools con Slow 4G y CPU 4x, la tabla de mediciones y por qué la IA no paginó.</li>
+    <li><strong>Hallazgos rápidos (2 min):</strong> "orbita", una película sin funciones, el pago en caja eterno.</li>
+    <li><strong>Cierre (2 min):</strong> la tabla de <a href="#rnf">RNF no verificables</a> y un requisito refinado por escenario. Mensaje final: cada supuesto era razonable, pero ninguno fue acordado.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ REGISTRO -->
+<section id="registro" aria-labelledby="t-reg">
+  <h2 id="t-reg">Registro de resultados</h2>
+  <p>Una fila por ejecución, con el formato del documento del equipo. El commit sale de <code>git rev-parse --short HEAD</code>.</p>
+  <table><thead><tr><th>Fecha</th><th>Responsable</th><th>Commit</th><th>Datos</th><th>Esperado (interpretación inicial)</th><th>Observado</th><th>Evidencia</th><th>Requisito refinado</th><th>Esfuerzo de corrección</th><th>Al repetir</th></tr></thead><tbody>
+    <tr><td>30-11-2026</td><td>—</td><td><code>84d6396</code></td><td>EP-02, función 27, F7, 3 rep. por modo y navegador</td><td>Una sola venta</td><td>Doble venta 3/3 secuencial, 3/3 simultánea y en Chrome</td><td>Salida de <code>ep02</code>, registro, capturas 06-11</td><td>Ver EP-02</td><td>Comprobar al pagar + transacción + restricción única</td><td>Pendiente</td></tr>
+    <tr><td>30-11-2026</td><td>—</td><td><code>d0f976c</code></td><td>EP-01, función 27, F7 y F1, 30 s; Chrome real, función 16</td><td>"Mientras realiza su reserva"</td><td>0 cambios; al volver: "Saliste del proceso de compra", no puede quitar ni pagar (409)</td><td>Salida de <code>ep01</code>, <code>npm run base -- bloqueos</code>, capturas 15, 16 y 18</td><td>Ver EP-01</td><td>Plazo, regla de abandono y estado "en proceso"</td><td>Pendiente</td></tr>
+    <tr><td>29-11-2026</td><td>—</td><td><code>aa1eae7</code></td><td>EP-03, 10 a 5.000 películas, 3 rep.</td><td>"Rápido"</td><td>Lineal; 4,6 s con 5.000 en red lenta</td><td>Tablas de esta guía</td><td>Ver EP-03</td><td>Paginación y orden</td><td>Pendiente</td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </tbody></table>
+</section>
+
+<!-- ============================================================ LÍMITES -->
+<section id="limites" aria-labelledby="t-lim">
+  <h2 id="t-lim">Límites de esta guía</h2>
+  <ul>
+    <li>Las mediciones se hicieron en <strong>un solo equipo</strong> (Windows 11, Node 24.21, Chrome en modo <em>headless</em>, servidor y navegador en la misma máquina). Repítelas en el entorno de la presentación.</li>
+    <li>La red lenta se simuló con el protocolo de DevTools (1,6 Mbps, 150 ms de latencia, CPU 4x). Los valores de "Slow 4G" de tu Chrome pueden ser algo distintos.</li>
+    <li>EP-02 en el navegador se verificó con dos contextos independientes de Chrome, equivalentes a dos ventanas privadas: A pagó y después B. Con dos personas reales, el único paso con prisa es seleccionar el mismo asiento en menos de 5 s.</li>
+    <li><code>npm run ep01</code> se ejecutó con 30 s de observación. Como el bloqueo no tiene plazo, una observación más larga daría el mismo resultado; las pruebas <code>ESCENARIO ACORDADO (EP-01)</code> comprueban además que ni una fecha antigua lo libera y que al volver no se puede continuar, quitar ni pagar.</li>
+    <li>El abandono se detecta al <strong>abrir</strong> de nuevo el mapa o el pago. Si alguien vuelve con el botón Atrás del navegador, Next puede mostrar la página guardada sin pedirla al servidor: el aviso aparece al recargar o al volver a entrar.</li>
+    <li>No se hizo una auditoría de accesibilidad completa ni pruebas con lector de pantalla.</li>
+  </ul>
+  <p class="footer">CinemaSeat · POC educativa · Guía generada el 29-11-2026. Fuentes: <code>docs/decisions/supuestos-ia.md</code>, <code>docs/scenarios/</code> y el documento interno de escenarios de prueba del equipo (v1.0, 28-11-2026).</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>
