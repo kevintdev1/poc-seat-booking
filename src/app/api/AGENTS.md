@@ -80,7 +80,7 @@ Las respuestas usan [http.ts](http.ts): JSON, `Cache-Control: no-store` y errore
 | `/api/funciones/[id]/asientos` | GET | 200 `{showtimeId, seatsPerRow, seats[]}` | 404 `funcion_no_encontrada` |
 | `/api/funciones/[id]/bloqueos` | POST `{seatId}` | 201 `{seatId}`, sin vencimiento (el bloqueo no caduca); crea la cookie de sesión si falta | 400 `solicitud_invalida`; 404 `funcion_no_encontrada`, `asiento_no_encontrado`; 409 `asiento_ocupado`, `funcion_no_disponible` |
 | `/api/funciones/[id]/bloqueos?seatId=N` | DELETE | 204; sin `seatId` quita toda la selección propia | 400 `solicitud_invalida` |
-| `/api/reservas` | POST `{showtimeId, paymentMethod: "digital"\|"caja", simulatedResult?: "aprobado"\|"rechazado"}` | 201 `{code, status}` con `status` `confirmada` o `pago_rechazado`, tras 1,5 s de pago simulado | 400 `solicitud_invalida`; 404 `funcion_no_encontrada`; 409 `seleccion_vacia`, `asientos_no_disponibles`, `funcion_no_disponible` |
+| `/api/reservas` | POST `{showtimeId, paymentMethod: "digital"\|"caja", simulatedResult?: "aprobado"\|"rechazado"}` | 201 `{code, status}` con `status` `confirmada` o `pago_rechazado`, tras 1,5 s de pago simulado | 400 `solicitud_invalida`; 404 `funcion_no_encontrada`; 409 `seleccion_vacia`, `funcion_no_disponible`. No hay conflicto por asiento ya vendido: no se vuelve a comprobar (EP-02) |
 
 Salud técnica: [health/route.ts](health/route.ts).
 

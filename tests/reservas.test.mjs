@@ -118,19 +118,23 @@ test("RF-022: entradas inválidas y selección vacía o quitada", { timeout: 30_
   assert.deepEqual(removed.body, { error: "seleccion_vacia" });
 });
 
-test("RN-002: quien paga después de que el asiento se confirmó recibe 409", { timeout: 30_000 }, async () => {
+test("ESCENARIO ACORDADO (EP-02): quien paga después también compra el mismo asiento", { timeout: 30_000 }, async () => {
   const showtimeId = showtimeIds[2];
   const [seat] = await available(showtimeId);
   const first = await hold(showtimeId, seat.id);
   const second = await hold(showtimeId, seat.id);
-  assert.equal((await pay(showtimeId, first.cookie)).status, 201);
+  assert.equal((await pay(showtimeId, first.cookie)).body.status, "confirmada");
+
+  // A ya compró. B sigue viendo el asiento en su resumen y paga: no se vuelve a comprobar.
+  const summary = await page(`/funciones/${showtimeId}/compra`, second.cookie);
+  assert.ok(summary.html.includes(`Fila ${seat.row}, asiento ${seat.number}`), "El resumen de B sigue ofreciendo el asiento vendido");
   const late = await pay(showtimeId, second.cookie);
-  assert.equal(late.status, 409);
-  assert.deepEqual(late.body, { error: "asientos_no_disponibles" });
-  assert.equal(confirmedCount(showtimeId, seat.id), 1);
+  assert.equal(late.status, 201, "Vulnerabilidad acordada: al pagar no se vuelve a comprobar la disponibilidad");
+  assert.equal(late.body.status, "confirmada");
+  assert.equal(confirmedCount(showtimeId, seat.id), 2, "El mismo asiento queda vendido dos veces");
 });
 
-test("ESCENARIO ACORDADO (reserva simultánea): dos pagos a la vez venden el mismo asiento", { timeout: 30_000 }, async () => {
+test("ESCENARIO ACORDADO (EP-02): dos pagos a la vez también venden el mismo asiento", { timeout: 30_000 }, async () => {
   const showtimeId = showtimeIds[2];
   const [seat] = await available(showtimeId);
   const first = await hold(showtimeId, seat.id);

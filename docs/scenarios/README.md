@@ -23,7 +23,7 @@ npm start                 # http://localhost:3000 — deja esta terminal visible
 | Escenario | Qué demuestra | Cómo se reproduce | Documento |
 | --- | --- | --- | --- |
 | **EP-01** Abandono del proceso | Los asientos de quien abandona quedan bloqueados **para siempre** y se ven "ocupados"; si cierra el navegador, pierde su propia selección | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
-| **EP-02** Selección concurrente | Dos sesiones seleccionan el mismo asiento y, si pagan a la vez, **se vende dos veces** | `npm run ep02` o dos navegadores | [ep-02-seleccion-concurrente.md](ep-02-seleccion-concurrente.md) |
+| **EP-02** Selección concurrente | Dos sesiones seleccionan el mismo asiento y **las dos lo compran**, aunque paguen con horas de diferencia | `npm run ep02` o dos navegadores | [ep-02-seleccion-concurrente.md](ep-02-seleccion-concurrente.md) |
 | **EP-03** Catálogo sin paginación | 5.000 películas en una sola página: 8,5 MB de HTML y tiempo lineal con el volumen | `npm run ep03` o DevTools | [ep-03-catalogo-sin-paginacion.md](ep-03-catalogo-sin-paginacion.md) |
 
 ## Todos los hallazgos
@@ -34,7 +34,7 @@ Cada fila es una consecuencia observable de un requisito ambiguo. **Tipo**: *aco
 
 | # | Hallazgo | Requisito de origen | Tipo | Cómo verlo |
 | --- | --- | --- | --- | --- |
-| H-01 | **El mismo asiento se vende dos veces** | RNF-005, RNF-007 sin criterio verificable | Acordado | EP-02: `npm run ep02` |
+| H-01 | **El mismo asiento se vende dos veces**, aunque la segunda persona pague mucho después | RN-002 no dice cuándo se comprueba; RNF-005 y RNF-007 sin criterio verificable | Acordado | EP-02: dos navegadores o `npm run ep02 -- --modo secuencial` |
 | H-02 | Dos personas ven el mismo asiento como "✓ seleccionado" | RF-014 "disponibles **para el usuario**" no exige exclusividad | Acordado | EP-02 paso 3 |
 | H-03 | Los "disponibles" de la función bajan 2 por un solo asiento | RF-008 + H-02: se cuentan bloqueos, no asientos | Supuesto | Tras H-02, mira "Disponibles" en `/funciones/<id>` |
 | H-04 | La interfaz impide pulsar un asiento bloqueado, pero la API lo acepta | Validación solo en la lectura (*polling*) | Acordado | Final de `npm run ep01`: "la API lo acepta aunque la interfaz lo muestre ocupado" |

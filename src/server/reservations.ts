@@ -52,7 +52,6 @@ export const CHECKOUT_ERROR = {
   SHOWTIME_NOT_FOUND: "funcion_no_encontrada",
   SHOWTIME_UNAVAILABLE: "funcion_no_disponible",
   EMPTY_SELECTION: "seleccion_vacia",
-  SEATS_UNAVAILABLE: "asientos_no_disponibles",
 } as const;
 export type CheckoutError = (typeof CHECKOUT_ERROR)[keyof typeof CHECKOUT_ERROR];
 
@@ -65,7 +64,8 @@ interface HeldSeatRow extends Omit<PricedSeat, "priceCents"> {
   occupied: number;
 }
 
-// Asientos bloqueados por esta sesión (los bloqueos no caducan), con precio (RN-005) y si ya están confirmados para otra reserva.
+// Asientos bloqueados por esta sesión (los bloqueos no caducan), con precio (RN-005). "occupied" indica si ya
+// están vendidos a otra sesión; solo se usa para el registro, nunca para decidir (escenario EP-02).
 function heldSeats(database: DatabaseSync, showtimeId: number, sessionId: string): HeldSeatRow[] {
   return database.prepare(
     `SELECT st.id, st.row_label AS row, st.number, st.type, s.base_price_cents AS basePriceCents,
@@ -89,7 +89,7 @@ const total = (seats: PricedSeat[]) => seats.reduce((sum, seat) => sum + seat.pr
 // RF-016, RF-017: resumen de la selección vigente antes de pagar.
 export function getCheckout(showtimeId: number, sessionId = ""): Checkout {
   return withDatabase((database) => {
-    const seats = priced(heldSeats(database, showtimeId, sessionId).filter((seat) => !seat.occupied));
+    const seats = priced(heldSeats(database, showtimeId, sessionId));
     return { showtimeId, seats, totalCents: total(seats) };
   });
 }
@@ -101,9 +101,9 @@ function reservationCode(): string {
 
 // RF-015, RF-025, RF-027, RN-004, RN-006: paga la selección vigente y registra la reserva.
 //
-// ESCENARIO ACORDADO (reserva simultánea): se COMPRUEBA que los asientos sigan libres,
-// se espera al pago simulado y DESPUÉS se escribe, sin transacción ni restricción única.
-// Dos sesiones que pagan el mismo asiento a la vez pasan ambas la comprobación.
+// ESCENARIO ACORDADO (EP-02): la disponibilidad se COMPRUEBA solo al seleccionar (RN-002) y al pagar
+// se ESCRIBE sin volver a comprobarla, sin transacción ni restricción única. Como los bloqueos pueden
+// duplicarse y no caducan, dos sesiones con el mismo asiento lo compran las dos, a la vez o con horas de diferencia.
 export async function checkout(
   showtimeId: number,
   sessionId: string,
@@ -123,11 +123,8 @@ export async function checkout(
       audit("pago_rechazado_en_comprobacion", { ...label, motivo: CHECKOUT_ERROR.EMPTY_SELECTION });
       return { ok: false, error: CHECKOUT_ERROR.EMPTY_SELECTION };
     }
-    if (rows.some((seat) => seat.occupied)) {
-      audit("pago_rechazado_en_comprobacion", { ...label, motivo: CHECKOUT_ERROR.SEATS_UNAVAILABLE });
-      return { ok: false, error: CHECKOUT_ERROR.SEATS_UNAVAILABLE };
-    }
-    audit("pago_comprobado", { ...label, metodo: paymentMethod });
+    const soldToOthers = rows.filter((seat) => seat.occupied).map((seat) => `${seat.row}${seat.number}`).join(",");
+    audit("pago_iniciado", { ...label, ya_vendidos: soldToOthers || "ninguno", recomprobado: "no", metodo: paymentMethod });
     return priced(rows);
   });
   if (!Array.isArray(checked)) return checked;
