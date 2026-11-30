@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CinemaSeat · Descripción de la POC</title>
+<style>
+  :root {
+    --background: #0F1115; --surface: #181B22; --elevated: #222630;
+    --foreground: #F5F6FA; --muted: #ADB5C6; --primary: #FBB318; --primary-foreground: #171300;
+    --border: #768196; --success: #86D7AE; --danger: #FF9C99; --info: #9BBEFF; --focus: #C4B5FD;
+    --font-display: 'Arial Black', 'Segoe UI', sans-serif;
+    --font-body: 'Segoe UI', Arial, sans-serif;
+    --font-mono: ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 16px/1.6 var(--font-body); }
+  a { color: var(--info); }
+  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  header.hero { padding: 56px 24px 40px; border-bottom: 1px solid var(--elevated); background: var(--surface); }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .eyebrow { color: var(--primary); font: 700 13px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+  h1 { font: 900 clamp(32px, 6vw, 56px)/1.05 var(--font-display); margin: 12px 0 16px; }
+  h1 span { color: var(--primary); }
+  h2 { font: 900 26px/1.2 var(--font-display); margin: 0 0 16px; }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--primary); }
+  .lead { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0; }
+  .meta { margin-top: 20px; color: var(--muted); font: 13px var(--font-mono); }
+  nav.toc { position: sticky; top: 0; z-index: 2; background: var(--background); border-bottom: 1px solid var(--elevated); }
+  nav.toc ul { display: flex; gap: 4px; list-style: none; margin: 0 auto; padding: 8px 24px; overflow-x: auto; max-width: 1080px; }
+  nav.toc a { display: block; padding: 6px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 14px; }
+  nav.toc a:hover { background: var(--elevated); color: var(--foreground); }
+  main { padding: 0 24px 64px; }
+  section { padding: 48px 0 8px; scroll-margin-top: 52px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--elevated); border-radius: 16px; padding: 20px; }
+  .card h4 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .tag { display: inline-block; font: 700 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 6px; background: var(--elevated); color: var(--primary); margin-bottom: 10px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0; list-style: none; }
+  .flow li { background: var(--elevated); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .flow li:not(:last-child)::after { content: "→"; margin-left: 12px; color: var(--primary); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--elevated); border-radius: 12px; margin: 8px 0 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--elevated); vertical-align: top; }
+  th { background: var(--surface); color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  td.id, code { font-family: var(--font-mono); font-size: 13px; }
+  td.id { color: var(--primary); white-space: nowrap; }
+  code { background: var(--elevated); padding: 1px 6px; border-radius: 4px; }
+  .callout { border-left: 4px solid var(--primary); background: var(--surface); padding: 14px 18px; border-radius: 0 12px 12px 0; color: var(--muted); margin: 16px 0; }
+  .callout strong { color: var(--foreground); }
+  .danger { color: var(--danger); font-weight: 600; }
+  .scenario { background: var(--surface); border: 1px solid var(--elevated); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .scenario h3 { margin-top: 0; color: var(--foreground); }
+  .scenario ol { padding-left: 20px; color: var(--muted); }
+  .scenario ol li { margin-bottom: 4px; }
+  .result { color: var(--danger); font-weight: 600; }
+  footer { border-top: 1px solid var(--elevated); padding: 24px; color: var(--muted); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">CinemaSeat · POC educativa</div>
+    <h1>Descripción de la <span>POC</span></h1>
+    <p class="lead">Aplicación web para consultar cartelera y funciones, ver la sala, elegir asientos y completar una compra simulada. Se construyó leyendo <strong>literalmente</strong> los requisitos para mostrar qué pasa cuando son ambiguos, incompletos o no verificables.</p>
+    <p class="meta">Versión 1.1 · 30 de noviembre de 2026</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contenido">
+  <ul>
+    <li><a href="#proposito">Propósito</a></li>
+    <li><a href="#alcance">Alcance</a></li>
+    <li><a href="#rf">Requisitos funcionales</a></li>
+    <li><a href="#rnf">Requisitos no funcionales</a></li>
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="#escenarios">Escenarios</a></li>
+    <li><a href="#hallazgos">Hallazgos</a></li>
+    <li><a href="#decisiones">Decisiones</a></li>
+  </ul>
+</nav>
+
+<main class="wrap">
+
+<section id="proposito">
+  <h2>1. Descripción y propósito</h2>
+  <p>CinemaSeat es una prueba de concepto web que recorre el flujo completo de compra de entradas de cine con pago simulado.</p>
+  <p>Su objetivo educativo es dejar a la vista las consecuencias de requisitos imprecisos: <strong>asientos bloqueados para siempre</strong>, <strong>el mismo asiento vendido dos veces</strong> y <strong>problemas de rendimiento</strong>. El recorrido feliz funciona; los fallos aparecen en los huecos que los requisitos no cubren.</p>
+  <div class="callout"><strong>Problema y objetivo.</strong> Los clientes necesitan explorar películas, elegir funciones y seleccionar asientos desde una experiencia centralizada. La POC demuestra el recorrido completo de compra simulada.</div>
+
+  <h3>Actores</h3>
+  <div class="grid">
+    <div class="card"><h4>Usuario (cliente del cine)</h4><p>Consulta películas y horarios, selecciona asientos, elige una modalidad de pago simulado y recibe confirmación.</p></div>
+    <div class="card"><h4>Cine (organización operadora)</h4><p>Aporta cartelera, funciones, salas y disponibilidad. Los datos se precargan; no hay interfaz administrativa.</p></div>
+    <div class="card"><h4>Sin actores externos</h4><p>Los pagos digital y en caja se simulan internamente, sin pasarelas, bancos ni cajeros.</p></div>
+  </div>
+</section>
+
+<section id="alcance">
+  <h2>2. Alcance</h2>
+  <h3>Capacidades</h3>
+  <div class="grid">
+    <div class="card"><span class="tag">CAP-01</span><h4>Cartelera y funciones</h4><p>Explorar películas, ver su información y consultar fechas y horarios.</p></div>
+    <div class="card"><span class="tag">CAP-02</span><h4>Visualización de salas</h4><p>Ver la distribución de asientos de la sala de una función y su disponibilidad.</p></div>
+    <div class="card"><span class="tag">CAP-03</span><h4>Selección de asientos</h4><p>Elegir uno o varios asientos y gestionar su disponibilidad durante la compra.</p></div>
+    <div class="card"><span class="tag">CAP-04</span><h4>Compra y confirmación</h4><p>Elegir modalidad de pago simulado y recibir la confirmación de las entradas.</p></div>
+  </div>
+
+  <h3>Flujo principal</h3>
+  <ol class="flow">
+    <li>Cartelera</li><li>Película y función</li><li>Sala</li><li>Selección de asientos</li><li>Modalidad de pago</li><li>Pago simulado</li><li>Confirmación</li>
+  </ol>
+
+  <h3>Exclusiones</h3>
+  <p>Sin pagos reales, pasarelas bancarias, facturación, emisión oficial de entradas, administración completa del cine, autenticación ni integraciones externas.</p>
+
+  <h3>Resultado esperado</h3>
+  <p>Aplicación web funcional que permite completar el recorrido principal de compra simulada y evaluar los escenarios didácticos.</p>
+</section>
+
+<section id="rf">
+  <h2>3. Requisitos funcionales</h2>
+  <p>Se conservan tal como se recibieron. La numeración salta de RF-018 a RF-021; no se renumera ni se inventan los que faltan.</p>
+
+  <h3>Cartelera y películas</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RF-001</td><td>El sistema debe mostrar las películas disponibles en cartelera.</td></tr>
+    <tr><td class="id">RF-002</td><td>El usuario debe poder consultar la información relevante de cada película.</td></tr>
+    <tr><td class="id">RF-003</td><td>El sistema debe permitir buscar y filtrar las películas disponibles (opcional).</td></tr>
+    <tr><td class="id">RF-004</td><td>El usuario debe poder seleccionar una película para consultar sus funciones.</td></tr>
+  </table></div>
+
+  <h3>Funciones y horarios</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RF-005</td><td>El sistema debe mostrar los horarios disponibles de cada película.</td></tr>
+    <tr><td class="id">RF-006</td><td>El usuario debe poder seleccionar la fecha y el horario de su preferencia.</td></tr>
+    <tr><td class="id">RF-007</td><td>El sistema debe mostrar la información correspondiente a la sala de la función seleccionada.</td></tr>
+    <tr><td class="id">RF-008</td><td>El sistema debe mantener actualizada la disponibilidad de las funciones.</td></tr>
+  </table></div>
+
+  <h3>Visualización y selección de asientos</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RF-009</td><td>El sistema debe mostrar la distribución de los asientos de la sala.</td></tr>
+    <tr><td class="id">RF-010</td><td>El sistema debe diferenciar visualmente los asientos disponibles, ocupados y seleccionados.</td></tr>
+    <tr><td class="id">RF-011</td><td>El usuario debe poder seleccionar uno o varios asientos disponibles.</td></tr>
+    <tr><td class="id">RF-012</td><td>El usuario debe poder modificar su selección de asientos durante el proceso de reserva.</td></tr>
+    <tr><td class="id">RF-013</td><td>El sistema debe actualizar la disponibilidad de los asientos cuando se realice una reserva.</td></tr>
+    <tr><td class="id">RF-014</td><td>Los asientos seleccionados deben mantenerse disponibles para el usuario mientras realiza su reserva.</td></tr>
+  </table></div>
+
+  <h3>Reserva de entradas</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RF-015</td><td>El sistema debe permitir reservar los asientos seleccionados.</td></tr>
+    <tr><td class="id">RF-016</td><td>El sistema debe calcular el importe total de la reserva.</td></tr>
+    <tr><td class="id">RF-017</td><td>El sistema debe mostrar un resumen de la reserva antes de su confirmación.</td></tr>
+    <tr><td class="id">RF-018</td><td>El usuario debe poder navegar entre las etapas del proceso de reserva sin perder su selección.</td></tr>
+    <tr><td class="id">RF-021</td><td>El sistema debe generar una confirmación de la reserva con su información correspondiente.</td></tr>
+    <tr><td class="id">RF-022</td><td>El sistema debe informar al usuario cuando ocurra algún problema durante el proceso de reserva.</td></tr>
+  </table></div>
+
+  <h3>Pago simulado</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RF-023</td><td>El sistema debe mostrar las modalidades de pago disponibles para la compra de entradas.</td></tr>
+    <tr><td class="id">RF-024</td><td>El usuario debe poder seleccionar entre el pago digital y el pago en caja.</td></tr>
+    <tr><td class="id">RF-025</td><td>El sistema debe permitir simular el pago de las entradas seleccionadas.</td></tr>
+    <tr><td class="id">RF-026</td><td>El sistema debe informar al usuario sobre el resultado del proceso de pago.</td></tr>
+    <tr><td class="id">RF-027</td><td>El sistema debe actualizar el estado de la reserva según el resultado del pago.</td></tr>
+  </table></div>
+
+  <h3>Reglas de negocio</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Regla</th></tr>
+    <tr><td class="id">RN-001</td><td>Las reservas deben realizarse sobre funciones disponibles.</td></tr>
+    <tr><td class="id">RN-002</td><td>Únicamente se podrán reservar asientos disponibles.</td></tr>
+    <tr><td class="id">RN-003</td><td>El usuario podrá seleccionar los asientos que necesite para su reserva.</td></tr>
+    <tr><td class="id">RN-004</td><td>Los asientos se considerarán ocupados una vez confirmada la reserva.</td></tr>
+    <tr><td class="id">RN-005</td><td>El precio de la reserva dependerá de las características de la función y de los asientos seleccionados.</td></tr>
+    <tr><td class="id">RN-006</td><td>La compra de entradas será válida cuando el usuario complete correctamente el proceso de pago simulado.</td></tr>
+  </table></div>
+</section>
+
+<section id="rnf">
+  <h2>4. Requisitos no funcionales</h2>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Requisito</th></tr>
+    <tr><td class="id">RNF-001</td><td>El aplicativo debe ser rápido y eficiente.</td></tr>
+    <tr><td class="id">RNF-002</td><td>La interfaz debe ser intuitiva, moderna y fácil de utilizar.</td></tr>
+    <tr><td class="id">RNF-003</td><td>El aplicativo debe adaptarse a diferentes dispositivos y tamaños de pantalla.</td></tr>
+    <tr><td class="id">RNF-004</td><td>El sistema debe garantizar la seguridad de la información de los usuarios.</td></tr>
+    <tr><td class="id">RNF-005</td><td>El sistema debe soportar múltiples usuarios de manera simultánea.</td></tr>
+    <tr><td class="id">RNF-006</td><td>La información sobre la disponibilidad de los asientos debe mantenerse actualizada en tiempo real.</td></tr>
+    <tr><td class="id">RNF-007</td><td>El sistema debe garantizar la integridad de las reservas.</td></tr>
+    <tr><td class="id">RNF-008</td><td>El aplicativo debe ser escalable y fácil de mantener.</td></tr>
+    <tr><td class="id">RNF-009</td><td>El sistema debe permitir consultar las películas disponibles en cartelera de manera rápida y fluida.</td></tr>
+    <tr><td class="id">RNF-010</td><td>El aplicativo debe funcionar correctamente en los principales navegadores web.</td></tr>
+  </table></div>
+
+  <h3>No verificables tal como están escritos</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Requisito</th><th>Por qué no se puede comprobar</th></tr>
+    <tr><td class="id">RNF-001, RNF-009</td><td>"Rápido", "fluido": sin umbral ni dispositivo de referencia.</td></tr>
+    <tr><td class="id">RNF-002</td><td>"Intuitiva, moderna": sin criterio ni prueba con usuarios.</td></tr>
+    <tr><td class="id">RNF-003, RNF-010</td><td>Sin lista de navegadores ni tamaños de pantalla; no hay pruebas E2E instaladas.</td></tr>
+    <tr><td class="id">RNF-004</td><td>Sin datos personales definidos; la cookie no lleva <code>Secure</code> porque la POC corre en <code>http</code>.</td></tr>
+    <tr><td class="id">RNF-008</td><td>Sin volumen objetivo ni métrica de mantenimiento.</td></tr>
+  </table></div>
+</section>
+
+<section id="stack">
+  <h2>5. Stack tecnológico</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Capa</th><th>Elección</th></tr>
+    <tr><td>Aplicación fullstack</td><td>Next.js 16.4.6 App Router, React 19.3.0, TypeScript 5.9.3. Interfaz y servidor en el mismo proyecto.</td></tr>
+    <tr><td>Componentes</td><td>shadcn 4.23.1 (estilo <code>radix-nova</code>), 11 primitivas.</td></tr>
+    <tr><td>Estilos</td><td>Tailwind CSS 4.3.3 con tema oscuro CinemaSeat y fuentes del sistema.</td></tr>
+    <tr><td>Persistencia</td><td>SQLite mediante <code>node:sqlite</code> de Node.js 24, solo en el servidor, sin ORM.</td></tr>
+    <tr><td>Herramientas</td><td>Node.js ^24.21.0, npm 11, ESLint 10, pruebas con <code>node:test</code>.</td></tr>
+  </table></div>
+  <div class="callout">SQLite admite muchos lectores y <strong>un solo escritor</strong> a la vez. Es adecuado para una POC local, pero no demuestra escalabilidad ni garantiza por sí solo la integridad de reservas concurrentes.</div>
+</section>
+
+<section id="escenarios">
+  <h2>6. Escenarios que se van a probar</h2>
+  <p>Cada escenario parte de un requisito ambiguo, se reproduce en el navegador o con un script y deja evidencia medible.</p>
+
+  <article class="scenario">
+    <span class="tag">EP-01</span>
+    <h3>Abandono del proceso de compra</h3>
+    <p><strong>Requisitos:</strong> RF-014 "mientras realiza su reserva" (sin duración ni política de abandono) frente a RF-018 "navegar sin perder su selección".</p>
+    <ol>
+      <li>Sesión A selecciona F7 y F8 y pulsa "Continuar al pago". No paga.</li>
+      <li>Abandona: "Volver a los asientos", cierra la pestaña o recarga.</li>
+      <li>Sesión B abre la misma función: F7 y F8 aparecen ocupados.</li>
+      <li>A vuelve a entrar: ve "Saliste del proceso de compra" y no puede continuar, quitarlos ni pagarlos.</li>
+    </ol>
+    <p class="result">Resultado: los asientos quedan bloqueados para siempre, también para su dueña. Solo borrar la base los libera.</p>
+    <p>Reproducción: <code>npm run ep01</code> o dos navegadores.</p>
+  </article>
+
+  <article class="scenario">
+    <span class="tag">EP-02</span>
+    <h3>Selección concurrente del mismo asiento</h3>
+    <p><strong>Requisitos:</strong> RN-002 no dice cuándo se comprueba la disponibilidad; RF-014 no exige exclusividad; RNF-005 y RNF-007 no tienen criterio verificable.</p>
+    <ol>
+      <li>Dos sesiones independientes abren la misma función.</li>
+      <li>Ambas pulsan F7 con menos de 5 s de diferencia: las dos lo ven seleccionado.</li>
+      <li>A paga y recibe "Compra confirmada".</li>
+      <li>B paga después, sin prisa: también recibe "Compra confirmada".</li>
+    </ol>
+    <p class="result">Resultado: doble venta en el 100 % de las repeticiones (modo secuencial y simultáneo). Ninguna sesión recibe conflicto.</p>
+    <p>Reproducción: <code>npm run ep02</code> y <code>npm run base -- duplicados</code>.</p>
+  </article>
+
+  <article class="scenario">
+    <span class="tag">EP-03</span>
+    <h3>Catálogo sin paginación</h3>
+    <p><strong>Requisitos:</strong> RF-001 sin paginación ni orden; RNF-001, RNF-008 y RNF-009 sin umbral medible.</p>
+    <ol>
+      <li>Arrancar la cartelera con 10, 100, 500, 1.000 y 5.000 películas.</li>
+      <li>Medir primer byte, tiempo total, tamaño del HTML, nodos del DOM y LCP.</li>
+      <li>Repetir con red lenta y CPU limitada.</li>
+    </ol>
+    <div class="table-wrap"><table>
+      <tr><th>Películas</th><th>HTML</th><th>Nodos DOM</th><th>LCP local</th><th>LCP móvil modesto</th></tr>
+      <tr><td>100</td><td>188 KB</td><td>865</td><td>112 ms</td><td>0,8 s</td></tr>
+      <tr><td>1.000</td><td>1,7 MB</td><td>8.059</td><td>211 ms</td><td>1,2 s</td></tr>
+      <tr><td>5.000</td><td>8,5 MB</td><td>40.059</td><td>520 ms</td><td>2,6 s</td></tr>
+    </table></div>
+    <p class="result">Resultado: tiempo y tamaño crecen de forma lineal con el catálogo. Sin umbral, no se puede decir que "falla": ese es el hallazgo.</p>
+    <p>Reproducción: <code>npm run ep03</code> o DevTools.</p>
+  </article>
+</section>
+
+<section id="hallazgos">
+  <h2>7. Hallazgos</h2>
+  <p>Cada hallazgo es una consecuencia observable de un requisito ambiguo.</p>
+
+  <h3>Concurrencia e integridad</h3>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Hallazgo</th><th>Requisito de origen</th></tr>
+    <tr><td class="id">H-01</td><td><span class="danger">El mismo asiento se vende dos veces</span>, aunque la segunda persona pague mucho después.</td><td>RN-002, RNF-005, RNF-007</td></tr>
+    <tr><td class="id">H-02</td><td>Dos personas ven el mismo asiento como seleccionado.</td><td>RF-014</td></tr>
+    <tr><td class="id">H-03</td><td>Los disponibles de la función bajan 2 por un solo asiento.</td><td>RF-008</td></tr>
+    <tr><td class="id">H-04</td><td>La interfaz impide pulsar un asiento bloqueado, pero la API lo acepta.</td><td>RNF-006</td></tr>
+  </table></div>
+
+  <h3>Bloqueos y abandono</h3>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Hallazgo</th><th>Requisito de origen</th></tr>
+    <tr><td class="id">H-05</td><td><span class="danger">Quien abandona deja los asientos bloqueados para siempre.</span></td><td>RF-014</td></tr>
+    <tr><td class="id">H-06</td><td>Un asiento "en proceso" se ve igual que uno vendido.</td><td>RF-010</td></tr>
+    <tr><td class="id">H-07</td><td>Al cerrar el navegador, la persona ve sus propios asientos como ocupados y no los recupera.</td><td>Identidad no definida</td></tr>
+    <tr><td class="id">H-08</td><td>Una función aparece "Agotada" sin haber vendido nada.</td><td>RF-014, RF-008</td></tr>
+    <tr><td class="id">H-09</td><td>"Pago en caja" ocupa asientos para siempre.</td><td>RN-004, RN-006</td></tr>
+    <tr><td class="id">H-10</td><td>Un pago rechazado deja los asientos bloqueados; cada reintento crea otra reserva.</td><td>RF-027</td></tr>
+    <tr><td class="id">H-11</td><td>Una sola persona puede bloquear la sala entera.</td><td>RN-003</td></tr>
+    <tr><td class="id">H-19</td><td><span class="danger">Salir del pago y volver bloquea tus propios asientos.</span></td><td>RF-014 frente a RF-018</td></tr>
+  </table></div>
+
+  <h3>Catálogo, búsqueda y disponibilidad</h3>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Hallazgo</th><th>Requisito de origen</th></tr>
+    <tr><td class="id">H-12</td><td><span class="danger">La cartelera envía 5.000 películas en una página (8,5 MB).</span></td><td>RF-001, RNF-001, RNF-009</td></tr>
+    <tr><td class="id">H-13</td><td>4.988 películas están en cartelera pero no tienen funciones.</td><td>RF-001</td></tr>
+    <tr><td class="id">H-14</td><td>Buscar "orbita" no encuentra "Órbita cero".</td><td>RF-003</td></tr>
+    <tr><td class="id">H-15</td><td>Los disponibles de la ficha no se actualizan solos.</td><td>RF-008</td></tr>
+    <tr><td class="id">H-16</td><td>El mapa consulta el servidor cada 5 s, también en segundo plano.</td><td>RNF-006</td></tr>
+    <tr><td class="id">H-17</td><td>Una fecha inválida muestra hoy sin avisar.</td><td>RF-006</td></tr>
+    <tr><td class="id">H-18</td><td>Las 12 películas con funciones quedan enterradas entre 5.000; "… 10" va antes que "… 2".</td><td>RF-001</td></tr>
+  </table></div>
+</section>
+
+<section id="decisiones">
+  <h2>8. Decisiones del equipo</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Tema</th><th>Decisión</th><th>Requisitos</th></tr>
+    <tr><td>Ambigüedades</td><td>Implementar literalmente y documentar cada supuesto de la IA.</td><td>Todos</td></tr>
+    <tr><td>Selección temporal</td><td>Bloqueo de asientos sin caducidad (antes, TTL de 10 minutos).</td><td>RF-014, RF-018</td></tr>
+    <tr><td>Abandonar la compra</td><td>Salir del proceso de compra y volver a entrar sin pagar deja los asientos abandonados.</td><td>RF-014, RF-018</td></tr>
+    <tr><td>Concurrencia</td><td>Comprobar y después escribir, sin bloqueo ni restricción única.</td><td>RNF-005, RNF-007</td></tr>
+    <tr><td>Tiempo real</td><td>Consulta periódica cada 5 segundos (<em>polling</em>).</td><td>RF-008, RNF-006</td></tr>
+  </table></div>
+  <p>La IA registró más de 30 supuestos adicionales: precio por formato y tipo de asiento, cookie anónima como identidad, tres estados de asiento, sin límite de asientos, pago en caja que confirma sin vencimiento y solo 12 películas con funciones.</p>
+</section>
+
+</main>
+
+<footer>CinemaSeat · POC educativa · Sin pagos reales ni datos personales</footer>
+</body>
+</html>
