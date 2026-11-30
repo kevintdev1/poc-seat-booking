@@ -2,6 +2,7 @@ import "server-only";
 
 import type { DatabaseSync } from "node:sqlite";
 import type { Movie } from "@/app/api/cinema/contracts";
+import { REAL_MOVIES } from "./cinema-real-catalog";
 
 const movies: Movie[] = [
   { id: "orbita-de-papel", title: "Órbita de papel", synopsis: "Una cartógrafa construye una nave de papel para encontrar una luna perdida.", genre: "Aventura", durationMinutes: 108, classification: "Todo público" },
@@ -12,7 +13,9 @@ const movies: Movie[] = [
 export function seedCinema(database: DatabaseSync): void {
   // Un marcador persistido evita reseed, fechas móviles y cambios de IDs al reiniciar.
   const exists = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cinema_seed'").get();
-  if (exists && database.prepare("SELECT version FROM cinema_seed WHERE version = ?").get(1)) return;
+  if (exists
+    && database.prepare("SELECT version FROM cinema_seed WHERE version = ?").get(1)
+    && database.prepare("SELECT version FROM cinema_seed WHERE version = ?").get(2)) return;
   database.exec("BEGIN IMMEDIATE");
   try {
     database.exec(`
@@ -59,6 +62,32 @@ export function seedCinema(database: DatabaseSync): void {
         }
       }
       database.prepare("INSERT INTO cinema_seed (version) VALUES (?)").run(1);
+    }
+    // Carga aditiva v2: el marcador y todos los registros nuevos se confirman juntos.
+    // La comprobación bajo BEGIN IMMEDIATE también protege entre procesos.
+    if (!database.prepare("SELECT version FROM cinema_seed WHERE version = ?").get(2)) {
+      const insertMovie = database.prepare("INSERT INTO cinema_movies (id, payload) VALUES (?, ?)");
+      const insertFunction = database.prepare("INSERT INTO cinema_functions (id, movieId, date, time, roomName, format, basePriceCents) VALUES (?, ?, ?, ?, ?, ?, ?)");
+      const insertSeat = database.prepare("INSERT INTO cinema_seats (functionId, id, row, number, kind, priceCents) VALUES (?, ?, ?, ?, ?, ?)");
+      for (const movie of REAL_MOVIES) {
+        insertMovie.run(movie.id, JSON.stringify(movie));
+        for (const date of ["2030-06-15", "2030-06-16"]) {
+          for (const format of ["2D", "3D"]) {
+            const id = `${movie.id}-${date}-${format}`;
+            const base = format === "2D" ? 800 : 1000;
+            // Horarios de demostración explícitos: no ampliar la fórmula histórica v1.
+            const time = format === "2D" ? "16:00" : "19:00";
+            insertFunction.run(id, movie.id, date, time, "Sala Aurora", format, base);
+            for (const row of ["A", "B", "C", "D", "E", "F"]) {
+              for (let number = 1; number <= 6; number += 1) {
+                const kind = row === "E" || row === "F" ? "premium" : "standard";
+                insertSeat.run(id, `${id}-${row}${number}`, row, number, kind, base + (kind === "premium" ? 300 : 0));
+              }
+            }
+          }
+        }
+      }
+      database.prepare("INSERT INTO cinema_seed (version) VALUES (?)").run(2);
     }
     database.exec("COMMIT");
   } catch (error) {

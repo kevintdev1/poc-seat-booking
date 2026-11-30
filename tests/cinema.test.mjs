@@ -14,18 +14,34 @@ test("CinemaSeat: catálogo, integridad, pagos, repetición, SSE y persistencia 
   const fixture = await cinemaFixture(t);
   const catalog = await fixture.json("");
   keys(catalog, "movies functions");
-  assert.ok(catalog.movies.length >= 3 && catalog.movies.length <= 4);
+  assert.equal(catalog.movies.length, 13);
+  assert.equal(new Set(catalog.movies.map((movie) => movie.id)).size, 13);
+  assert.equal(catalog.functions.length, 52);
+  assert.equal(new Set(catalog.functions.map((f) => f.id)).size, 52);
+  const originalIds = ["orbita-de-papel", "el-faro-azul", "ultimo-tranvia"];
+  assert.equal(catalog.movies.filter((movie) => originalIds.includes(movie.id)).length, 3);
+  assert.equal(catalog.movies.filter((movie) => !originalIds.includes(movie.id)).length, 10);
   assert.equal(new Set(catalog.functions.map((f) => f.date)).size, 2);
   assert.deepEqual(new Set(catalog.functions.map((f) => f.format)), new Set(["2D", "3D"]));
   for (const movie of catalog.movies) {
-    keys(movie, "id title synopsis genre durationMinutes classification");
-    assert.ok(movie.durationMinutes > 0);
+    if (originalIds.includes(movie.id)) {
+      keys(movie, "id title synopsis genre durationMinutes classification");
+    } else {
+      keys(movie, "id title synopsis genre durationMinutes classification posterUrl sourceUrl sourceCheckedAt");
+      assert.match(movie.posterUrl, /^\/(?!\/)[^?#]+\.(?:jpg|jpeg|png|webp)$/i);
+      assert.ok(!movie.posterUrl.split("/").includes(".."));
+      assert.equal(new URL(movie.sourceUrl).protocol, "https:");
+      assert.match(movie.sourceCheckedAt, /^\d{4}-\d{2}-\d{2}(?:T.*)?$/);
+      assert.ok(Number.isFinite(Date.parse(movie.sourceCheckedAt)));
+    }
+    assert.ok(Number.isInteger(movie.durationMinutes) && movie.durationMinutes > 0);
     assert.ok(catalog.functions.some((f) => f.movieId === movie.id));
   }
   for (const f of catalog.functions) {
     keys(f, "id movieId date time roomName format basePriceCents currency availableSeats");
     assert.match(f.date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.match(f.time, /^\d{2}:\d{2}$/);
+    assert.equal(new Date(`${f.date}T00:00:00Z`).toISOString().slice(0, 10), f.date);
+    assert.match(f.time, /^(?:[01]\d|2[0-3]):[0-5]\d$/);
     assert.equal(f.currency, "USD");
     assert.equal(f.availableSeats, 36);
     const detail = await fixture.json(`/functions/${f.id}`);
