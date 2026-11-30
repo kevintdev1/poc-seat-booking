@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" role="img" aria-label="Póster cinematográfico">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090f1d"/>
+      <stop offset="55%" stop-color="#172c4f"/>
+      <stop offset="100%" stop-color="#090c14"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="560" fill="url(#g4)"/>
+  <ellipse cx="200" cy="240" rx="145" ry="42" fill="none" stroke="#e5b84b" stroke-width="3" opacity="0.55" transform="rotate(-18 200 240)"/>
+  <circle cx="200" cy="240" r="54" fill="#0b0d12" stroke="#93c5fd" stroke-width="2"/>
+  <circle cx="90" cy="110" r="3" fill="#f4f6fb"/>
+  <circle cx="310" cy="130" r="2.5" fill="#f4f6fb"/>
+  <circle cx="290" cy="390" r="2.5" fill="#f4f6fb"/>
+  <rect x="28" y="28" width="344" height="504" rx="12" fill="none" stroke="#60a5fa" stroke-opacity="0.3" stroke-width="2"/>
+</svg>

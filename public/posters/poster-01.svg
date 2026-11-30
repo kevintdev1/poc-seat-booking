@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" role="img" aria-label="Póster cinematográfico">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f1712"/>
+      <stop offset="55%" stop-color="#5c3518"/>
+      <stop offset="100%" stop-color="#c98b32"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="560" fill="url(#g1)"/>
+  <circle cx="200" cy="210" r="108" fill="#f3c56b" opacity="0.24"/>
+  <circle cx="200" cy="210" r="64" fill="#f6d88b" opacity="0.55"/>
+  <path d="M0 390 Q120 330 230 375 T400 355 L400 560 L0 560 Z" fill="#140e0b"/>
+  <path d="M0 445 Q170 405 400 440 L400 560 L0 560 Z" fill="#0b0d12"/>
+  <rect x="28" y="28" width="344" height="504" rx="12" fill="none" stroke="#e5b84b" stroke-opacity="0.35" stroke-width="2"/>
+</svg>
