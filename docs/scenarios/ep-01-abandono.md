@@ -1,16 +1,22 @@
 # EP-01 · Abandono del proceso de compra
 
-**Si alguien abandona la compra, sus asientos quedan bloqueados para siempre.** Nadie más puede elegirlos y la interfaz los muestra como **"ocupados"**, aunque nunca se vendieron. Si además la persona cierra el navegador, pierde su propia selección y tampoco puede recuperarla. Es el escenario "permanencia de asientos bloqueados después de abandonar el proceso" del README.
+**Si alguien entra al pago y abandona, sus asientos quedan bloqueados para siempre, también para esa persona.** Nadie más puede elegirlos y la interfaz los muestra como **"ocupados"**, aunque nunca se vendieron. Si la persona vuelve a entrar, encuentra el aviso "Saliste del proceso de compra": no puede continuar la compra, ni quitar los asientos, ni pagarlos. Es el escenario "permanencia de asientos bloqueados después de abandonar el proceso" del README.
 
-## Por qué ocurre: el requisito no dice cuándo termina "mientras realiza su reserva"
+## Por qué ocurre: los requisitos no dicen qué es abandonar
 
-RF-014 dice: *"Los asientos seleccionados deben mantenerse disponibles para el usuario **mientras realiza su reserva**"*. No dice cuánto dura eso, ni cómo saber que la persona dejó de reservar, ni qué hacer si cierra la pestaña. Leído literalmente, el sistema **nunca sabe que la persona se fue**, así que el bloqueo se mantiene indefinidamente. El equipo eligió reproducir exactamente eso.
+RF-014 dice: *"Los asientos seleccionados deben mantenerse disponibles para el usuario **mientras realiza su reserva**"*. No dice cuánto dura eso, ni cómo saber que la persona dejó de reservar, ni qué pasa si sale y vuelve. La aplicación lo resuelve de la forma más literal y más dura:
+
+1. **El bloqueo no caduca nunca**, porque el sistema no sabe cuándo termina "mientras realiza su reserva".
+2. **Entrar al pago** marca los asientos como `en_pago`: la persona *está realizando su reserva*.
+3. **Salir del proceso de compra y volver a entrar sin pagar** ya no es "realizar su reserva": los asientos pasan a `abandonado`, bloqueados para todos, también para ella.
+
+Esto **contradice RF-018** ("navegar entre las etapas del proceso de reserva sin perder su selección"): volver al mapa desde el pago, o recargar la página de pago, cuenta como salir. Los requisitos no dicen cuál de los dos manda.
 
 | Requisito | Qué dice | Qué no dice (y se dejó sin resolver) |
 | --- | --- | --- |
 | RF-014 | "Mantenerse disponibles para el usuario mientras realiza su reserva" | Cuánto dura, cuándo se considera abandonada, qué la libera |
-| RF-018 | "Navegar entre las etapas sin perder su selección" | Si eso incluye cerrar la pestaña o el navegador |
-| RF-010 | Tres estados: disponible, ocupado, seleccionado | Cómo se ve un asiento que otra persona está eligiendo |
+| RF-018 | "Navegar entre las etapas sin perder su selección" | Si volver atrás o recargar es navegar o abandonar; qué pasa si choca con RF-014 |
+| RF-010 | Tres estados: disponible, ocupado, seleccionado | Cómo se ve un asiento abandonado o que otra persona está eligiendo |
 | RN-004, RN-006 | Ocupado al confirmar; compra válida al pagar | Si "pago en caja" confirma y si vence alguna vez |
 
 ## Decisiones aplicadas
@@ -18,70 +24,88 @@ RF-014 dice: *"Los asientos seleccionados deben mantenerse disponibles para el u
 | Decisión | Valor | Origen |
 | --- | --- | --- |
 | Duración del bloqueo | **Sin caducidad.** Se guarda `vence = nunca` en `seat_holds` | Decisión del equipo (revisada el 29-11-2026; antes era un TTL de 10 minutos) |
-| Qué libera un asiento | Solo dos cosas: que la persona lo quite ("Quitar selección" o volver a pulsarlo) o una compra aprobada | Decisión del equipo |
-| Abandono | Cerrar la pestaña o el navegador **no** libera nada; no hay detección de abandono | Supuesto IA |
-| Identidad | Cookie de sesión sin duración: se conserva al cerrar la pestaña y se pierde al cerrar el navegador | Supuesto IA |
-| Vista para otros | Un asiento bloqueado por otra persona se ve como "ocupado" | Supuesto IA (RF-010 literal) |
-| Texto de la interfaz | "Apartamos tus asientos mientras realizas tu reserva", la frase del requisito sin plazo | Supuesto IA |
+| Abandonar | **Salir del proceso de compra y volver a entrar sin pagar.** Abrir el pago marca los asientos `en_pago`; abrir otra vez el mapa o el pago sin haber pagado los marca `abandonado` | Decisión del equipo (30-11-2026) |
+| Asientos abandonados | Bloqueados para siempre y para todos. Su dueña los ve "ocupados", no puede quitarlos (`DELETE` los ignora) ni pagarlos (409 `proceso_abandonado`) | Decisión del equipo |
+| Qué libera un asiento | Antes de abandonar: quitarlo o una compra aprobada. Después: solo borrar la base | Decisión del equipo |
+| Pago rechazado | Los asientos vuelven a `seleccionado`: "Intentar de nuevo" no cuenta como abandono | Supuesto IA |
+| Cerrar el navegador | Se pierde la cookie: la persona ya no es reconocida y ve sus asientos ocupados | Supuesto IA |
+| Vista para otros | Un asiento bloqueado o abandonado se ve como "ocupado" | Supuesto IA (RF-010 literal) |
 
-El código está en `src/server/domain.ts` (`HOLD_NEVER_EXPIRES`) y `src/server/seats.ts`.
+El código está en `src/server/domain.ts` (`HOLD_STATUS`, `HOLD_NEVER_EXPIRES`) y `src/server/seats.ts` (`visitPurchaseStep`). El esquema pasó a la versión 2 (columna `seat_holds.status`); las bases existentes se migran solas.
 
 ## Cómo reproducirlo
 
-### A. Con el script (registra cada estado con su hora)
+### A. En el navegador (procedimiento del equipo)
+
+1. **Sesión A**: abre una función y pulsa **F7** y **F8**. Aparece "Apartamos tus asientos mientras realizas tu reserva", sin hora.
+2. Pulsa **"Continuar al pago"**. Verás el resumen y las modalidades de pago. **No pagues.**
+3. **Abandona** de cualquiera de estas formas: pulsa "Volver a los asientos", cierra la pestaña, o recarga la página.
+4. En la **sesión B** (otro navegador o ventana de incógnito), abre la misma función: F7 y F8 aparecen con "×" (ocupados) y no se pueden pulsar.
+5. Espera el tiempo que quieras (5 minutos, una hora): en B siguen ocupados.
+6. **Vuelve a entrar en A** (abre la misma función o su pantalla de pago): aparece **"Saliste del proceso de compra. Tus asientos F7, F8 quedaron bloqueados. Ya no puedes continuar la compra ni quitarlos"**. Tus propios asientos salen con "×", no puedes pulsarlos, no aparece "Continuar al pago" y la pantalla de pago no muestra el formulario.
+7. Compruébalo: `npm run base -- bloqueos` los lista con `estado = abandonado` y `vence = nunca`.
+
+### B. Con el script (registra cada estado con su hora)
 
 ```bash
 npm run build && npm start      # en una terminal: deja el registro del servidor a la vista
 npm run ep01                    # en otra: observa 6 minutos, cada 30 s
 npm run ep01 -- --funcion 27 --asientos F7,F8 --minutos 15 --intervalo 15
-npm run ep01 -- --liberar       # al terminar, quita los asientos de A (si no, quedan bloqueados para siempre)
 ```
 
-La sesión A selecciona F7 y F8, abre la pantalla de pago y abandona. El script consulta cada 30 s cómo ven esos asientos **A** (el usuario original) y **B** (otra persona), y marca `← CAMBIO` si algo cambia. Al final cuenta los cambios, comprueba si A puede retomar el pago y si B puede quedarse con el asiento.
-
-Salida esperada, resumida:
+Salida real (30 s de observación):
 
 ```text
 A selecciona F7: HTTP 201 {"seatId":213} (sin hora de vencimiento)
-A abre localhost:3000/funciones/27/compra (HTTP 200) y abandona el flujo
-(+00:00) F7 A=seleccionado B=ocupado · F8 A=seleccionado B=ocupado
-(+05:00) F7 A=seleccionado B=ocupado · F8 A=seleccionado B=ocupado
-(+06:00) F7 A=seleccionado B=ocupado · F8 A=seleccionado B=ocupado
-Cambios observados en 6 min: 0 · los asientos siguen bloqueados: el bloqueo no caduca
-A vuelve al pago: todavía puede pagar: sus asientos siguen apartados
-B intenta seleccionar F7 por la API: HTTP 201 … ← la API lo acepta aunque la interfaz de B lo muestre ocupado (ver EP-02)
+A selecciona F1: HTTP 201 {"seatId":207} (sin hora de vencimiento)
+A entra al pago (ve el formulario de pago) y abandona el flujo
+(+00:00) F7 A=seleccionado B=ocupado · F1 A=seleccionado B=ocupado
+(+00:30) F7 A=seleccionado B=ocupado · F1 A=seleccionado B=ocupado
+Cambios observados en 0.5 min: 0 · los asientos siguen bloqueados: el bloqueo no caduca
+A vuelve al pago: ya no puede continuar: «Saliste del proceso de compra», sus asientos quedaron bloqueados
+A intenta quitar F7, F1 y sigue así: F7 A=ocupado B=ocupado · F1 A=ocupado B=ocupado
+A intenta pagar por la API: HTTP 409 {"error":"proceso_abandonado"}
+B intenta seleccionar F7 por la API: HTTP 201 ← la API lo acepta aunque la interfaz lo muestre ocupado (ver EP-02)
+Los asientos F7, F1 quedan bloqueados para siempre. Solo borrar la base los libera.
 ```
 
-Con `--minutos 60` el resultado es el mismo: no hay ningún plazo que vencer.
+En el registro del servidor:
 
-### B. En el navegador (procedimiento del equipo)
+```text
+[cinemaseat] bloqueo_creado funcion=16 asiento=A1 sesion=3192fc07 vence=nunca bloqueado_por_otra_sesion=no
+[cinemaseat] proceso_de_compra_iniciado funcion=16 sesion=3192fc07 paso=pago
+[cinemaseat] proceso_de_compra_abandonado funcion=16 sesion=3192fc07 paso=asientos motivo=volvio_a_entrar_sin_pagar
+```
 
-1. **Sesión A** (navegador normal): abre una función y pulsa **F7** y **F8**. Aparece "Apartamos tus asientos mientras realizas tu reserva", **sin hora**.
-2. Pulsa "Continuar al pago" y **no** pagues.
-3. Cierra **solo la pestaña**.
-4. En la **sesión B** (otro navegador o una ventana de incógnito), abre la misma función: F7 y F8 aparecen con "×" (ocupados) y no se pueden pulsar.
-5. A los 5 minutos, o a la hora o al día siguiente, en B siguen ocupados. En A, al reabrir la función, siguen con "✓" y puedes continuar al pago.
-6. Comprueba la base: `npm run base -- bloqueos` lista F7 y F8 con `vence = nunca`.
+## Qué observar
+
+| Pregunta de EP-01 | Respuesta en esta implementación |
+| --- | --- |
+| ¿Permanecen bloqueados? | **Sí, para siempre.** A los 5 minutos, a la hora y al día siguiente |
+| ¿Otro usuario puede reservarlos? | Desde la interfaz, no: los ve "ocupados". Por la API sí puede bloquearlos (H-04, la vulnerabilidad de EP-02) |
+| ¿El usuario original puede continuar? | **No.** Al volver a entrar ve "Saliste del proceso de compra": no puede continuar, quitarlos ni pagarlos |
+| ¿Cuándo cambia cada estado? | `seleccionado` → `en_pago` al abrir el pago; `en_pago` → `abandonado` al volver a entrar sin pagar. **Nunca** por el paso del tiempo |
 
 ### Variantes que muestran otras consecuencias
 
 | Variante | Pasos | Resultado observable | Hallazgo |
 | --- | --- | --- | --- |
-| Cerrar el **navegador completo** | Igual que arriba, pero cierra todas las ventanas (o la ventana de incógnito) en el paso 3 | Al volver, A ve **sus propios asientos con "×"**: perdió la cookie y ya **no puede recuperarlos nunca** | H-07 |
-| Abandonos acumulados | Varias sesiones (o una sola) seleccionan muchos asientos de una función y se van | Los "disponibles" de la función bajan hasta 0 y la ficha de la película la marca **"Agotada" sin haber vendido nada** | H-08 |
+| "Volver a los asientos" o recargar el pago | Entra al pago y pulsa "Volver a los asientos" (o F5) | Los asientos quedan abandonados al instante: el enlace de la propia aplicación hace perderlos (contradice RF-018) | H-19 |
+| Cerrar el **navegador completo** | Entra al pago y cierra todas las ventanas | Al volver, la persona ni siquiera recibe el aviso: perdió la cookie y ve sus asientos con "×" | H-07 |
+| Abandonos acumulados | Una o varias sesiones seleccionan muchos asientos de una función y se van | La función queda **"Agotada" sin haber vendido nada** | H-08 |
 | Pago en caja | Selecciona, elige "Pago en caja" y confirma; no pagues nunca | El asiento queda ocupado para siempre | H-09 |
-| Pago rechazado | Paga con resultado "Rechazado" y abandona | Queda una reserva `pago_rechazado` y los asientos siguen bloqueados para siempre | H-10 |
+| Pago rechazado | Paga con resultado "Rechazado" | Puede reintentar ("Intentar de nuevo" no cuenta como abandono), pero si sale y vuelve, los pierde | H-10 |
 
-**Cómo deshacerlo:** solo quitando los asientos desde la sesión que los bloqueó (`npm run ep01 -- --liberar` lo hace con los suyos) o borrando la base (`.data/cinemaseat.sqlite`). No existe ningún otro mecanismo.
+**Cómo deshacerlo:** antes de abandonar, quitando los asientos ("Quitar selección"). Después, **solo borrando la base** (`.data/cinemaseat.sqlite`). No existe ningún otro mecanismo.
 
 ## Evidencia que hay que guardar
 
-- Salida del script con horas y la línea "Cambios observados: 0".
-- **Registro del servidor**: `bloqueo_creado … vence=nunca`. No aparece ninguna línea de liberación salvo `bloqueo_liberado` cuando alguien quita sus asientos.
-- `npm run base -- bloqueos` antes y después del tiempo de observación.
-- Capturas de A y B, con la hora visible, en el minuto 0, en el 5 y mucho después.
-- Prueba automática `ESCENARIO ACORDADO (EP-01, RF-014)` en `tests/asientos.test.mjs`.
+- Capturas de A al volver (aviso "Saliste del proceso de compra", asientos con "×") y de B (asientos ocupados), con la hora visible.
+- Salida del script, con "Cambios observados: 0", el 409 `proceso_abandonado` y el intento fallido de quitar los asientos.
+- **Registro del servidor**: `proceso_de_compra_iniciado` y `proceso_de_compra_abandonado … motivo=volvio_a_entrar_sin_pagar`.
+- `npm run base -- bloqueos` con `estado = abandonado`.
+- Pruebas automáticas `ESCENARIO ACORDADO (EP-01, RF-014)` y `ESCENARIO ACORDADO (EP-01): quien sale del pago y vuelve a entrar…` en `tests/asientos.test.mjs`.
 
 ## Refinamiento y repetición
 
-Un requisito refinado podría ser: *"La selección se mantiene 10 minutos desde el **último** cambio y se muestra el tiempo restante. Al abandonar la compra (cerrar la pestaña o 2 minutos sin actividad) se libera. Otros usuarios ven el asiento como 'en proceso', distinto de 'ocupado'. Una reserva con pago en caja vence 30 minutos antes de la función."* Con esa política, repite `npm run ep01` con los mismos asientos e intervalo: deberían aparecer líneas `← CAMBIO` cuando venza la selección.
+Un requisito refinado podría ser: *"La selección se mantiene 10 minutos desde el último cambio y se muestra el tiempo restante. Navegar entre etapas o recargar no la pierde (RF-018). Si la persona cierra la pestaña o pasa 2 minutos sin actividad, la selección se libera para todos. Otros usuarios ven esos asientos como 'en proceso', distinto de 'ocupado'. Una reserva con pago en caja vence 30 minutos antes de la función."* Con esa política, repite `npm run ep01` con los mismos asientos: deberían aparecer líneas `← CAMBIO` cuando venza la selección y A debería poder continuar al volver.

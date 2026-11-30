@@ -19,15 +19,16 @@ const QUERIES = {
       (SELECT count(*) FROM showtimes) AS funciones,
       (SELECT count(*) FROM seats) AS asientos,
       (SELECT count(*) FROM reservations WHERE session_id <> 'demo') AS reservas_de_usuarios,
-      (SELECT count(*) FROM seat_holds) AS bloqueos_vigentes`,
+      (SELECT count(*) FROM seat_holds) AS bloqueos,
+      (SELECT count(*) FROM seat_holds WHERE status = 'abandonado') AS bloqueos_abandonados`,
   // Asientos vendidos más de una vez (EP-02).
   duplicados: `SELECT rv.showtime_id AS funcion, st.row_label || st.number AS asiento, count(*) AS ventas,
       group_concat(rv.code, ', ') AS codigos
     FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id JOIN seats st ON st.id = rs.seat_id
     WHERE rv.status = 'confirmada' GROUP BY rv.showtime_id, rs.seat_id HAVING count(*) > 1`,
-  // Últimos bloqueos (EP-01). No caducan: siguen ahí hasta que alguien los quita o compra.
+  // Últimos bloqueos (EP-01). No caducan; "abandonado" = salió del pago y volvió: nadie los puede liberar.
   bloqueos: `SELECT h.showtime_id AS funcion, st.row_label || st.number AS asiento, substr(h.session_id, 1, 8) AS sesion,
-      h.expires_at AS vence
+      h.status AS estado, h.expires_at AS vence
     FROM seat_holds h JOIN seats st ON st.id = h.seat_id ORDER BY h.id DESC LIMIT 30`,
   // Últimas reservas hechas por personas, no por los datos de demostración.
   reservas: `SELECT code AS codigo, showtime_id AS funcion, status AS estado, payment_method AS metodo,

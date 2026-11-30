@@ -36,8 +36,17 @@ export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD]
 
 // Decisión del equipo (RF-014 dice "mientras realiza su reserva" sin plazo ni regla de abandono):
 // el bloqueo NO caduca. Solo lo libera la persona al quitar el asiento o una compra aprobada.
-// Se guarda "nunca" en seat_holds.expires_at para conservar el esquema versión 1.
+// Se guarda "nunca" en seat_holds.expires_at.
 export const HOLD_NEVER_EXPIRES = "nunca";
+
+// Estado de un bloqueo (seat_holds.status). Decisión del equipo (EP-01): entrar en el pago lo pasa a
+// "en_pago"; si la persona sale del proceso de compra y vuelve a entrar sin pagar, queda "abandonado":
+// bloqueado para siempre y para todos, también para ella.
+export const HOLD_STATUS = {
+  SELECTED: "seleccionado",
+  IN_CHECKOUT: "en_pago",
+  ABANDONED: "abandonado",
+} as const;
 
 // Estados visibles de un asiento (RF-010).
 export const SEAT_STATUS = {

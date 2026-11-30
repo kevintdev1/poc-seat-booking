@@ -75,6 +75,7 @@ test("RF-026 y RF-027: un pago rechazado no ocupa asientos y permite reintentar"
   const showtimeId = showtimeIds[1];
   const [seat] = await available(showtimeId);
   const { cookie } = await hold(showtimeId, seat.id);
+  assert.match((await page(`/funciones/${showtimeId}/compra`, cookie)).html, /Modalidad de pago/u);
 
   const rejected = await pay(showtimeId, cookie, "digital", "rechazado");
   assert.equal(rejected.status, 201);
@@ -84,6 +85,8 @@ test("RF-026 y RF-027: un pago rechazado no ocupa asientos y permite reintentar"
   const receipt = await page(`/reservas/${rejected.body.code}`, cookie);
   assert.match(receipt.html, /El pago fue rechazado/u);
   assert.match(receipt.html, /Intentar de nuevo/u);
+  // "Intentar de nuevo" vuelve a abrir el pago: tras un intento de pago no cuenta como abandono.
+  assert.match((await page(`/funciones/${showtimeId}/compra`, cookie)).html, /Modalidad de pago/u);
 
   const retried = await pay(showtimeId, cookie);
   assert.equal(retried.body.status, "confirmada");

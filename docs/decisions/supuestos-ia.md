@@ -14,6 +14,7 @@ El recorrido de CinemaSeat se implementa **leyendo literalmente** los RF y RNF. 
 | --- | --- | --- |
 | Ambigüedades | Implementar literalmente y documentar cada suposición | Todos |
 | Selección temporal | **Sin caducidad**: el asiento queda bloqueado si el usuario abandona. RF-014 dice "mientras realiza su reserva" sin definir cuándo termina ni cómo se detecta el abandono; leído literalmente, el sistema nunca sabe que la persona se fue. *Revisada el 29-11-2026: antes era un TTL de 10 minutos; se cambió para reproducir los bloqueos persistentes del README* | RF-014, RF-018 |
+| Abandonar la compra | **Salir del proceso de compra y volver a entrar sin pagar.** Entrar al pago marca los asientos `en_pago`; volver al mapa o al pago sin haber pagado los deja `abandonado`: bloqueados para siempre y para todos, también para su dueña, que no puede continuar, quitarlos ni pagarlos. *Acordada el 30-11-2026.* Contradice RF-018 | RF-014, RF-018 |
 | Dos personas eligen el mismo asiento | **Vulnerable a propósito**: se comprueba y después se escribe, sin bloqueo ni restricción única | RNF-005, RNF-007 |
 | Disponibilidad "en tiempo real" | Consulta periódica cada pocos segundos (*polling*) | RF-008, RNF-006 |
 

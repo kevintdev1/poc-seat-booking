@@ -91,6 +91,7 @@ export default async function Pelicula({ params, searchParams }: PageProps<"/pel
                   ) : (
                     <Link
                       href={`/funciones/${showtime.id}`}
+                      prefetch={false}
                       className="flex min-h-11 flex-col rounded-sm border border-primary px-4 py-2 hover:bg-primary hover:text-primary-foreground"
                     >
                       <span className="font-bold">{label}</span>

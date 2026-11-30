@@ -11,6 +11,7 @@ import { formatPrice } from "@/app/ui/lib/format";
 
 const ERROR_MESSAGES: Record<string, string> = {
   seleccion_vacia: "No tienes asientos seleccionados. Vuelve a elegirlos en el mapa.",
+  proceso_abandonado: "Saliste del proceso de compra y tus asientos quedaron bloqueados. Ya no puedes continuar.",
   funcion_no_disponible: "Esta función ya comenzó y no admite reservas.",
   funcion_no_encontrada: "Esta función ya no existe.",
 };

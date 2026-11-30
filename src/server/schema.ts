@@ -15,7 +15,7 @@ import {
   type SeatType,
 } from "./domain";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 // Escenario acordado (reserva simultánea): ni seat_holds ni reservation_seats tienen
 // una restricción única por función y asiento; la integridad depende de comprobaciones previas.
@@ -57,7 +57,8 @@ CREATE TABLE seat_holds (
   showtime_id INTEGER NOT NULL REFERENCES showtimes(id),
   seat_id INTEGER NOT NULL REFERENCES seats(id),
   session_id TEXT NOT NULL,
-  expires_at TEXT NOT NULL
+  expires_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'seleccionado'
 );
 CREATE TABLE reservations (
   id INTEGER PRIMARY KEY,
@@ -199,7 +200,13 @@ export function ensureDemoData(database: DatabaseSync, now = new Date()): void {
 
   // Se vuelve a leer la versión dentro de la transacción por si otro proceso ya la creó.
   inTransaction(database, () => {
-    if (schemaVersion(database) !== SCHEMA_VERSION) createSchemaAndCatalog(database);
+    const version = schemaVersion(database);
+    if (version === 0) createSchemaAndCatalog(database);
+    // Única migración: la versión 2 añade el estado del bloqueo (EP-01) a las bases ya creadas.
+    if (version === 1) {
+      database.exec(`ALTER TABLE seat_holds ADD COLUMN status TEXT NOT NULL DEFAULT 'seleccionado';
+        PRAGMA user_version = ${SCHEMA_VERSION}`);
+    }
     addMovies(database, size);
     scheduleShowtimes(database, now);
   });

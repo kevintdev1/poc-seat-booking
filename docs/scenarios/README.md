@@ -22,7 +22,7 @@ npm start                 # http://localhost:3000 — deja esta terminal visible
 
 | Escenario | Qué demuestra | Cómo se reproduce | Documento |
 | --- | --- | --- | --- |
-| **EP-01** Abandono del proceso | Los asientos de quien abandona quedan bloqueados **para siempre** y se ven "ocupados"; si cierra el navegador, pierde su propia selección | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
+| **EP-01** Abandono del proceso | Los asientos de quien entra al pago y abandona quedan bloqueados **para siempre**, también para esa persona: al volver no puede continuar ni quitarlos | `npm run ep01` o dos navegadores | [ep-01-abandono.md](ep-01-abandono.md) |
 | **EP-02** Selección concurrente | Dos sesiones seleccionan el mismo asiento y **las dos lo compran**, aunque paguen con horas de diferencia | `npm run ep02` o dos navegadores | [ep-02-seleccion-concurrente.md](ep-02-seleccion-concurrente.md) |
 | **EP-03** Catálogo sin paginación | 5.000 películas en una sola página: 8,5 MB de HTML y tiempo lineal con el volumen | `npm run ep03` o DevTools | [ep-03-catalogo-sin-paginacion.md](ep-03-catalogo-sin-paginacion.md) |
 
@@ -62,6 +62,7 @@ Cada fila es una consecuencia observable de un requisito ambiguo. **Tipo**: *aco
 | H-16 | El mapa sigue consultando el servidor cada 5 s con la pestaña en segundo plano (el navegador puede espaciar las consultas) | RNF-006 "tiempo real" sin frescura ni coste | Acordado (*polling*) | DevTools → Network: una petición `asientos` cada 5 s |
 | H-17 | Una fecha inválida muestra hoy sin avisar | RF-006 sin validación definida | Supuesto | `/peliculas/1?fecha=2000-01-01` |
 | H-18 | Las 12 películas con funciones quedan enterradas entre 5.000 ("La última función" en la posición 2.248) y el orden pone "… 10" antes que "… 2" | RF-001 sin orden ni destacados definidos | Supuesto | Desplázate por `/cartelera` o busca el título |
+| H-19 | **Salir del pago y volver bloquea tus propios asientos**: "Volver a los asientos" o recargar el pago basta para perderlos | RF-014 "mientras realiza su reserva" choca con RF-018 "navegar entre etapas sin perder su selección" | Acordado | EP-01: entra al pago y pulsa "Volver a los asientos" |
 
 ### No verificables tal como están escritos
 

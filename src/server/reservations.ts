@@ -10,6 +10,7 @@ import { withDatabase } from "./db";
 import {
   PAYMENT_METHOD,
   PAYMENT_PROCESSING_MS,
+  HOLD_STATUS,
   RESERVATION_STATUS,
   SEAT_SURCHARGE_CENTS,
   SIMULATED_RESULT,
@@ -52,6 +53,7 @@ export const CHECKOUT_ERROR = {
   SHOWTIME_NOT_FOUND: "funcion_no_encontrada",
   SHOWTIME_UNAVAILABLE: "funcion_no_disponible",
   EMPTY_SELECTION: "seleccion_vacia",
+  ABANDONED: "proceso_abandonado",
 } as const;
 export type CheckoutError = (typeof CHECKOUT_ERROR)[keyof typeof CHECKOUT_ERROR];
 
@@ -64,7 +66,7 @@ interface HeldSeatRow extends Omit<PricedSeat, "priceCents"> {
   occupied: number;
 }
 
-// Asientos bloqueados por esta sesión (los bloqueos no caducan), con precio (RN-005). "occupied" indica si ya
+// Asientos bloqueados por esta sesión y no abandonados (los bloqueos no caducan), con precio (RN-005). "occupied" indica si ya
 // están vendidos a otra sesión; solo se usa para el registro, nunca para decidir (escenario EP-02).
 function heldSeats(database: DatabaseSync, showtimeId: number, sessionId: string): HeldSeatRow[] {
   return database.prepare(
@@ -72,10 +74,10 @@ function heldSeats(database: DatabaseSync, showtimeId: number, sessionId: string
        EXISTS (SELECT 1 FROM reservation_seats rs JOIN reservations rv ON rv.id = rs.reservation_id
                WHERE rs.seat_id = st.id AND rv.showtime_id = s.id AND rv.status = :confirmed) AS occupied
      FROM seat_holds h JOIN seats st ON st.id = h.seat_id JOIN showtimes s ON s.id = h.showtime_id
-     WHERE h.showtime_id = :showtimeId AND h.session_id = :sessionId
+     WHERE h.showtime_id = :showtimeId AND h.session_id = :sessionId AND h.status <> :abandoned
      GROUP BY st.id ORDER BY st.row_label, st.number`,
   ).all({
-    showtimeId, sessionId, confirmed: RESERVATION_STATUS.CONFIRMED,
+    showtimeId, sessionId, abandoned: HOLD_STATUS.ABANDONED, confirmed: RESERVATION_STATUS.CONFIRMED,
   }) as unknown as HeldSeatRow[];
 }
 
@@ -120,8 +122,11 @@ export async function checkout(
     const seats = rows.map((seat) => `${seat.row}${seat.number}`).join(",") || "ninguno";
     const label = { funcion: showtimeId, asientos: seats, sesion: sessionTag(sessionId) };
     if (rows.length === 0) {
-      audit("pago_rechazado_en_comprobacion", { ...label, motivo: CHECKOUT_ERROR.EMPTY_SELECTION });
-      return { ok: false, error: CHECKOUT_ERROR.EMPTY_SELECTION };
+      const abandoned = database.prepare("SELECT 1 FROM seat_holds WHERE showtime_id = ? AND session_id = ? AND status = ? LIMIT 1")
+        .get(showtimeId, sessionId, HOLD_STATUS.ABANDONED);
+      const error = abandoned ? CHECKOUT_ERROR.ABANDONED : CHECKOUT_ERROR.EMPTY_SELECTION;
+      audit("pago_rechazado_en_comprobacion", { ...label, motivo: error });
+      return { ok: false, error };
     }
     const soldToOthers = rows.filter((seat) => seat.occupied).map((seat) => `${seat.row}${seat.number}`).join(",");
     audit("pago_iniciado", { ...label, ya_vendidos: soldToOthers || "ninguno", recomprobado: "no", metodo: paymentMethod });
@@ -142,9 +147,14 @@ export async function checkout(
     ).run(code, showtimeId, sessionId, status, paymentMethod, total(checked), new Date().toISOString()).lastInsertRowid;
     const insertSeat = database.prepare("INSERT INTO reservation_seats (reservation_id, seat_id, price_cents) VALUES (?, ?, ?)");
     for (const seat of checked) insertSeat.run(reservationId, seat.id, seat.priceCents);
-    // Rechazado: los bloqueos se conservan (no caducan) para poder reintentar o abandonar.
     if (approved) {
-      database.prepare("DELETE FROM seat_holds WHERE showtime_id = ? AND session_id = ?").run(showtimeId, sessionId);
+      database.prepare("DELETE FROM seat_holds WHERE showtime_id = ? AND session_id = ? AND status <> ?")
+        .run(showtimeId, sessionId, HOLD_STATUS.ABANDONED);
+    } else {
+      // Rechazado: los bloqueos se conservan (no caducan) y vuelven a "seleccionado", así que
+      // "Intentar de nuevo" abre el pago como una entrada nueva y no como un abandono.
+      database.prepare("UPDATE seat_holds SET status = ? WHERE showtime_id = ? AND session_id = ? AND status = ?")
+        .run(HOLD_STATUS.SELECTED, showtimeId, sessionId, HOLD_STATUS.IN_CHECKOUT);
     }
   });
   audit("reserva_escrita", { funcion: showtimeId, codigo: code, estado: status, sesion: sessionTag(sessionId) });

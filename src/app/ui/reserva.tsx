@@ -58,7 +58,7 @@ export default async function Reserva({ params }: PageProps<"/reservas/[codigo]"
       <div className="mt-6 flex flex-wrap gap-3">
         {rejected && reservation.seatsStillHeld && (
           <Button asChild size="lg" className="h-auto min-h-11 px-6 py-3 text-base">
-            <Link href={`/funciones/${reservation.showtimeId}/compra`}>Intentar de nuevo</Link>
+            <Link href={`/funciones/${reservation.showtimeId}/compra`} prefetch={false}>Intentar de nuevo</Link>
           </Button>
         )}
         <Button asChild variant="outline" size="lg" className="h-auto min-h-11 px-6 py-3 text-base">

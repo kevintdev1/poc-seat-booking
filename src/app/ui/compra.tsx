@@ -5,9 +5,11 @@ import type { Metadata } from "next";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 
 import { getCheckout } from "@/server/reservations";
+import { PURCHASE_STEP, visitPurchaseStep } from "@/server/seats";
 import { readSessionId } from "@/server/session";
 import { getShowtime } from "@/server/showtimes";
 import { CheckoutForm } from "@/app/ui/checkout-form";
+import { AbandonedNotice } from "@/app/ui/components/abandoned-notice";
 import { SeatSummary } from "@/app/ui/components/seat-summary";
 import { SiteShell } from "@/app/ui/components/site-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/app/ui/components/ui/alert";
@@ -20,18 +22,25 @@ export default async function Compra({ params }: PageProps<"/funciones/[id]/comp
   const showtimeId = parseId((await params).id);
   const showtime = showtimeId === undefined ? undefined : getShowtime(showtimeId);
   if (!showtime) notFound();
-  const checkout = getCheckout(showtime.id, await readSessionId());
+  const sessionId = await readSessionId();
+  // EP-01: entrar marca los asientos "en_pago"; volver a entrar sin haber pagado los abandona.
+  const abandoned = sessionId && !showtime.hasStarted
+    ? visitPurchaseStep(showtime.id, sessionId, PURCHASE_STEP.CHECKOUT)
+    : [];
+  const checkout = getCheckout(showtime.id, sessionId);
 
   return (
     <SiteShell>
-      <Link href={`/funciones/${showtime.id}`} className="inline-flex min-h-11 items-center gap-2 text-muted-foreground hover:text-foreground">
+      <Link href={`/funciones/${showtime.id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Volver a los asientos
       </Link>
 
       <h1 className="mt-4 font-heading text-hero-mobile leading-tight">Resumen y pago</h1>
 
-      {showtime.hasStarted || checkout.seats.length === 0 ? (
+      {abandoned.length > 0 && <AbandonedNotice seats={abandoned} />}
+
+      {abandoned.length > 0 && checkout.seats.length === 0 ? null : showtime.hasStarted || checkout.seats.length === 0 ? (
         <Alert variant="destructive" className="mt-6">
           <CircleAlert aria-hidden="true" />
           <AlertTitle>{showtime.hasStarted ? "Esta función ya comenzó" : "No tienes asientos seleccionados"}</AlertTitle>

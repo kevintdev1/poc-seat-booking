@@ -4,9 +4,10 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 
-import { getSeatMap } from "@/server/seats";
+import { PURCHASE_STEP, getSeatMap, visitPurchaseStep } from "@/server/seats";
 import { readSessionId } from "@/server/session";
 import { getShowtime } from "@/server/showtimes";
+import { AbandonedNotice } from "@/app/ui/components/abandoned-notice";
 import { SiteShell } from "@/app/ui/components/site-shell";
 import { SeatMap } from "@/app/ui/seat-map";
 import { Alert, AlertDescription, AlertTitle } from "@/app/ui/components/ui/alert";
@@ -27,7 +28,12 @@ export default async function Funcion({ params }: PageProps<"/funciones/[id]">) 
   await connection();
   const showtime = await loadShowtime(params);
   if (!showtime) notFound();
-  const seatMap = showtime.hasStarted ? undefined : getSeatMap(showtime.id, await readSessionId());
+  const sessionId = await readSessionId();
+  // EP-01: volver al mapa tras haber entrado en el pago, sin pagar, abandona los asientos.
+  const abandoned = sessionId && !showtime.hasStarted
+    ? visitPurchaseStep(showtime.id, sessionId, PURCHASE_STEP.SEATS)
+    : [];
+  const seatMap = showtime.hasStarted ? undefined : getSeatMap(showtime.id, sessionId);
 
   const details = [
     ["Fecha", formatLongDate(showtime.startsAt)],
@@ -69,12 +75,14 @@ export default async function Funcion({ params }: PageProps<"/funciones/[id]">) 
         )}
       </section>
 
+      {abandoned.length > 0 && <AbandonedNotice seats={abandoned} />}
+
       {seatMap && (
         <SeatMap
           initialMap={seatMap}
           continueAction={(
             <Button asChild size="lg" className="h-11 px-5 text-base">
-              <Link href={`/funciones/${showtime.id}/compra`}>Continuar al pago</Link>
+              <Link href={`/funciones/${showtime.id}/compra`} prefetch={false}>Continuar al pago</Link>
             </Button>
           )}
         />

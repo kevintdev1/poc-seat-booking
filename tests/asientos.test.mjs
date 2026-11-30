@@ -79,13 +79,39 @@ test("ESCENARIO ACORDADO (EP-01, RF-014): un bloqueo abandonado no caduca nunca"
   assert.equal(await statusOf(showtimeId, seat.id), "ocupado", "Otra persona sigue viéndolo ocupado");
   assert.equal(await statusOf(showtimeId, seat.id, cookie), "seleccionado", "Quien abandonó puede continuar");
   const resumed = await (await fetch(`${server.url}/funciones/${showtimeId}/compra`, { headers: { cookie } })).text();
-  assert.ok(resumed.includes(`Fila ${seat.row}, asiento ${seat.number}`), "Quien abandonó puede retomar el pago");
+  assert.ok(resumed.includes(`Fila ${seat.row}, asiento ${seat.number}`), "Mientras no salga del pago, el asiento sigue siendo suyo");
   const withoutCookie = await getHtml(server, `/funciones/${showtimeId}/compra`);
   assert.match(withoutCookie.html, /No tienes asientos seleccionados/u, "Sin su cookie (navegador cerrado) ya no los recupera");
 
   // Solo quitarlo lo libera; sin esto el bloqueo afectaría a las pruebas siguientes.
   await api(server, `/api/funciones/${showtimeId}/bloqueos`, { method: "DELETE", cookie });
   assert.equal(await statusOf(showtimeId, seat.id), "disponible");
+});
+
+test("ESCENARIO ACORDADO (EP-01): quien sale del pago y vuelve a entrar encuentra sus asientos bloqueados", async () => {
+  const [showtimeId] = await futureShowtimeIds(server, 3, localDate(1));
+  const seat = await firstAvailable(showtimeId);
+  const { cookie } = await hold(showtimeId, seat.id);
+  const visit = async (path) => (await fetch(`${server.url}${path}`, { headers: { cookie } })).text();
+
+  assert.match(await visit(`/funciones/${showtimeId}/compra`), /Modalidad de pago/u, "La primera entrada al pago funciona");
+  assert.equal(await statusOf(showtimeId, seat.id, cookie), "seleccionado");
+
+  // Sale del proceso de compra (vuelve al mapa) sin pagar.
+  assert.match(await visit(`/funciones/${showtimeId}`), /Saliste del proceso de compra/u);
+  assert.equal(await statusOf(showtimeId, seat.id, cookie), "ocupado", "Su propio asiento ya no es suyo");
+  assert.equal(await statusOf(showtimeId, seat.id), "ocupado", "Sigue bloqueado para los demás");
+
+  await api(server, `/api/funciones/${showtimeId}/bloqueos?seatId=${seat.id}`, { method: "DELETE", cookie });
+  assert.equal(await statusOf(showtimeId, seat.id), "ocupado", "No puede quitarlo");
+  const paid = await api(server, "/api/reservas", { method: "POST", body: { showtimeId, paymentMethod: "digital" }, cookie });
+  assert.equal(paid.status, 409);
+  assert.deepEqual(paid.body, { error: "proceso_abandonado" });
+  const again = await visit(`/funciones/${showtimeId}/compra`);
+  assert.match(again, /Saliste del proceso de compra/u);
+  assert.doesNotMatch(again, /Modalidad de pago/u, "No puede continuar la compra");
+  assert.equal(withDatabase((database) => database.prepare("SELECT status FROM seat_holds WHERE seat_id = ? AND showtime_id = ?")
+    .get(seat.id, showtimeId).status), "abandonado");
 });
 
 test("RN-001 y RN-002: no se bloquean asientos ocupados, ajenos a la sala ni de funciones iniciadas", async () => {

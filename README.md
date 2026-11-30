@@ -72,7 +72,7 @@ Las pruebas HTTP requieren un build previo y usan archivos SQLite temporales ais
 - [ ] Recorre la compra completa en el navegador: `/cartelera` → película → función → asientos → pago → confirmación, en móvil y escritorio, con teclado.
 - [ ] Revisa dependencias y lockfile, configuración y aliases, y separación UI/API/servidor siguiendo [REVIEW.md](REVIEW.md).
 
-Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago); la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
+Estas casillas son verificaciones pendientes de reproducción/revisión independiente, no resultados ya obtenidos. La aceptación actual incluye lint, tipos, build y 29 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 22 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago); la auditoría previa de dependencias detectó cero vulnerabilidades, sin cambios posteriores de dependencias. Esto no garantiza ausencia de problemas.
 
 Los resultados locales no sustituyen la reproducción en otro equipo ni la revisión de otra persona antes de integrar cambios. Las comprobaciones pendientes del checklist no se consideran realizadas por compartir el repositorio.
 
@@ -100,7 +100,7 @@ SQLite viene integrado en Node.js 24 mediante `node:sqlite`: no hay que instalar
 | `src/app/ui/` | Pantallas del recorrido, documento HTML/metadata, tema CinemaSeat, componentes propios y primitivas `components/ui/`; sin ruta `/ui` |
 | `src/app/api/` | Route Handlers: salud, mapa de asientos, bloqueos y reservas |
 | `src/server/` | Conexión, esquema, datos de demostración y reglas de negocio, exclusivos del servidor |
-| `tests/` | 28 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 21 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago) |
+| `tests/` | 29 casos con `node:test`: 4 de salud e inicio, 3 de organización/guías/tema y 22 del recorrido (cartelera, catálogo masivo, funciones, asientos, reserva y pago) |
 
 Las guías de [UI](src/app/ui/AGENTS.md), [API](src/app/api/AGENTS.md) y [servidor](src/server/AGENTS.md) separan responsabilidades con el patrón de Prowler adaptado a este stack. Los alias y CSS del CLI shadcn apuntan a `app/ui` en `components.json`; no se regeneraron primitivas.
 
@@ -108,7 +108,7 @@ Consulta el [ámbito servidor](src/server/AGENTS.md), la [skill SQLite](skills/c
 
 ## Escenarios didácticos
 
-La [guía de demostración](docs/scenarios/README.md) reúne los 18 hallazgos, cómo reproducir cada uno y un guion para presentarlos. Para presentar, abre la [guía HTML con capturas](docs/presentacion/guia-cinemaseat.html) en el navegador.
+La [guía de demostración](docs/scenarios/README.md) reúne los 19 hallazgos, cómo reproducir cada uno y un guion para presentarlos. Para presentar, abre la [guía HTML con capturas](docs/presentacion/guia-cinemaseat.html) en el navegador.
 
 | Escenario del propósito | Estado en la aplicación |
 | --- | --- |
