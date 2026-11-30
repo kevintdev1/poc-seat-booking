@@ -52,34 +52,3 @@ export const DEMO_SLOTS = ["12:00", "14:30", "17:00", "19:30", "22:00"];
 
 // Supuesto IA: las dos últimas filas de cada sala son preferenciales.
 export const PREFERRED_ROWS = 2;
-
-// Palabras para títulos generados: sin género gramatical para que cualquier combinación concuerde.
-const TITLE_NOUNS = [
-  "Sombra", "Eco", "Faro", "Puerto", "Jardín", "Río", "Mapa", "Reloj", "Viento", "Archivo",
-  "Puente", "Espejo", "Tren", "Volcán", "Isla", "Camino", "Silencio", "Fuego", "Mar", "Bosque",
-];
-const TITLE_PHRASES = [
-  "del norte", "de medianoche", "sin nombre", "de cristal", "del sur", "de papel", "de agosto", "de invierno",
-  "al amanecer", "de neón", "de piedra", "sin regreso", "del desierto", "de la ciudad", "bajo la lluvia",
-  "en la frontera", "de los Andes", "a contraluz", "de madrugada", "en silencio",
-];
-const RATINGS = ["Todo público", "+7", "+12", "+15", "+18"];
-
-// Las 12 primeras son las destacadas; el resto se genera con la misma estructura (EP-03).
-export function demoMovie(index: number): DemoMovie {
-  if (index < DEMO_MOVIES.length) return DEMO_MOVIES[index];
-  const generated = index - DEMO_MOVIES.length;
-  const combinations = TITLE_NOUNS.length * TITLE_PHRASES.length;
-  const round = Math.floor(generated / combinations);
-  const noun = TITLE_NOUNS[generated % TITLE_NOUNS.length];
-  const phrase = TITLE_PHRASES[Math.floor(generated / TITLE_NOUNS.length) % TITLE_PHRASES.length];
-  const base = DEMO_MOVIES[generated % DEMO_MOVIES.length];
-  return {
-    title: `${noun} ${phrase}${round > 0 ? ` ${round + 1}` : ""}`,
-    synopsis: `Película de demostración n.º ${index + 1}, generada para medir la cartelera con muchos títulos.`,
-    genre: base.genre,
-    durationMinutes: 80 + ((generated * 37) % 70),
-    rating: RATINGS[generated % RATINGS.length],
-    language: generated % 2 === 0 ? "Doblada" : "Subtitulada",
-  };
-}
